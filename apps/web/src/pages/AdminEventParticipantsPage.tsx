@@ -1,0 +1,194 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { signOut } from "firebase/auth";
+
+import { auth } from "../lib/firebase";
+import { useAuth } from "../hooks/useAuth";
+import { apiClient } from "../lib/apiClient";
+import type { Event, EventParticipantWithUser } from "@mouju/shared";
+import styles from "./AdminEventParticipantsPage.module.css";
+
+const PARTICIPANT_STATUS_LABELS: Record<string, string> = {
+  joined: "参加済み",
+  answered: "回答済み",
+  withdrawn: "取り消し",
+  grouped: "グループ確定",
+};
+
+export default function AdminEventParticipantsPage() {
+  const authState = useAuth();
+  const navigate = useNavigate();
+  const { eventId } = useParams<{ eventId: string }>();
+
+  const [event, setEvent] = useState<Event | null>(null);
+  const [participants, setParticipants] = useState<EventParticipantWithUser[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (authState.status !== "authenticated" || !eventId) return;
+
+    Promise.all([
+      apiClient.getAdminEvent(eventId),
+      apiClient.getEventParticipants(eventId),
+    ])
+      .then(([ev, parts]) => {
+        setEvent(ev);
+        setParticipants(parts);
+      })
+      .catch((err) => {
+        if (err instanceof Error && err.message.includes("403")) {
+          setError("このイベントの管理権限がありません");
+        } else {
+          setError("参加者情報の取得に失敗しました");
+        }
+      })
+      .finally(() => setIsLoading(false));
+  }, [authState.status, eventId]);
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    navigate("/");
+  };
+
+  if (authState.status === "loading" || isLoading) {
+    return (
+      <div className={styles.loadingPage}>
+        <p className={styles.loadingText}>読み込み中...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className={styles.page}>
+        <header className={styles.header}>
+          <Link to="/admin" className={styles.logo}>
+            もうじゅうがりAIこうよ
+          </Link>
+          <button className={styles.logoutButton} onClick={handleLogout}>
+            ログアウト
+          </button>
+        </header>
+        <main className={styles.main}>
+          <div className={styles.errorCard}>
+            <p className={styles.errorMessage}>{error}</p>
+            <Link to="/admin" className={styles.secondaryButton}>
+              管理者トップへ戻る
+            </Link>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  const active = participants.filter((p) => p.status !== "withdrawn");
+  const answered = participants.filter((p) => p.status === "answered");
+  const withdrawn = participants.filter((p) => p.status === "withdrawn");
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <Link to="/home" className={styles.logo}>
+          もうじゅうがりAIこうよ
+        </Link>
+        <button className={styles.logoutButton} onClick={handleLogout}>
+          ログアウト
+        </button>
+      </header>
+
+      <main className={styles.main}>
+        <div className={styles.breadcrumb}>
+          <Link to="/admin" className={styles.breadcrumbLink}>
+            管理者トップ
+          </Link>
+          <span className={styles.breadcrumbSep}>/</span>
+          {event && (
+            <>
+              <Link
+                to={`/admin/organizations/${event.organizationId}`}
+                className={styles.breadcrumbLink}
+              >
+                団体詳細
+              </Link>
+              <span className={styles.breadcrumbSep}>/</span>
+              <Link to={`/admin/events/${eventId}`} className={styles.breadcrumbLink}>
+                {event.title}
+              </Link>
+              <span className={styles.breadcrumbSep}>/</span>
+            </>
+          )}
+          <span className={styles.breadcrumbCurrent}>参加者管理</span>
+        </div>
+
+        <div className={styles.pageHeader}>
+          <h1 className={styles.pageTitle}>参加者管理</h1>
+        </div>
+
+        <div className={styles.summaryRow}>
+          <div className={styles.summaryItem}>
+            <p className={styles.summaryNumber}>{active.length}</p>
+            <p className={styles.summaryLabel}>参加中</p>
+          </div>
+          <div className={styles.summaryItem}>
+            <p className={styles.summaryNumber}>{answered.length}</p>
+            <p className={styles.summaryLabel}>回答済み</p>
+          </div>
+          <div className={styles.summaryItem}>
+            <p className={styles.summaryNumber}>{withdrawn.length}</p>
+            <p className={styles.summaryLabel}>取り消し</p>
+          </div>
+        </div>
+
+        {participants.length === 0 ? (
+          <div className={styles.emptyCard}>
+            <p className={styles.emptyText}>まだ参加者がいません</p>
+            <p className={styles.emptySubText}>
+              イベントIDを参加者へ共有してください
+            </p>
+          </div>
+        ) : (
+          <div className={styles.tableWrapper}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>番号</th>
+                  <th>名前</th>
+                  <th>ニックネーム</th>
+                  <th>ステータス</th>
+                  <th>参加日時</th>
+                </tr>
+              </thead>
+              <tbody>
+                {participants.map((p) => (
+                  <tr key={p.eventParticipantId}>
+                    <td>
+                      <span className={styles.memberNumber}>{p.memberNumber}</span>
+                    </td>
+                    <td>{p.userDisplayName}</td>
+                    <td>{p.userNickname ?? "—"}</td>
+                    <td>
+                      <span
+                        className={`${styles.statusBadge} ${styles[`status_${p.status}`] ?? ""}`}
+                      >
+                        {PARTICIPANT_STATUS_LABELS[p.status] ?? p.status}
+                      </span>
+                    </td>
+                    <td>
+                      {new Date(p.joinedAt).toLocaleDateString("ja-JP", {
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

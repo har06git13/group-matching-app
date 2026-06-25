@@ -132,8 +132,166 @@
   align-self: flex-start;
 }
 
-.primaryButton:hover {
+.primaryButton:hover:not(:disabled) {
   background-color: #5961D8;
+}
+
+.primaryButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.myEventsSection {
+  margin-bottom: 32px;
+}
+
+.sectionTitle {
+  font-size: 18px;
+  font-weight: 600;
+  color: #283142;
+  margin: 0 0 12px;
+}
+
+.myEventList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.joinSuccessText {
+  font-size: 13px;
+  color: #2E7D32;
+  margin: 0;
+}
+
+.myEventCard {
+  background: #FFFFFF;
+  border-radius: 14px;
+  padding: 16px 20px;
+  box-shadow: 0 2px 8px rgba(108, 99, 183, 0.08);
+}
+
+.myEventCardWithdrawn {
+  background: #F4F2F8;
+  box-shadow: none;
+}
+
+.myEventCardMain {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.myEventInfo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.myEventTitle {
+  font-size: 15px;
+  font-weight: 600;
+  color: #283142;
+  flex-shrink: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.myEventTitleMuted {
+  font-size: 15px;
+  font-weight: 600;
+  color: #98A1B2;
+  flex-shrink: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.myEventBadge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.myStatus_joined {
+  background: #ECEBFF;
+  color: #5961D8;
+}
+
+.myStatus_answered {
+  background: #E8F5E9;
+  color: #2E7D32;
+}
+
+.myStatus_grouped {
+  background: #F4E2C8;
+  color: #9A6B2E;
+}
+
+.myStatus_withdrawn {
+  background: #E8E6F0;
+  color: #98A1B2;
+}
+
+.myEventId {
+  font-size: 12px;
+  color: #98A1B2;
+  margin: 0;
+  font-family: "Menlo", "Consolas", monospace;
+}
+
+.withdrawButton {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #6B7285;
+  background: #F4F2F8;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+  white-space: nowrap;
+}
+
+.withdrawButton:hover:not(:disabled) {
+  background: #E8E6F0;
+}
+
+.withdrawButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rejoinButton {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #5961D8;
+  background: #ECEBFF;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+  white-space: nowrap;
+}
+
+.rejoinButton:hover:not(:disabled) {
+  background: #DDD9FF;
+}
+
+.rejoinButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .linksSection {

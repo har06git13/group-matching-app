@@ -1,33 +1,92 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, useCallback, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { signOut } from "firebase/auth";
 
 import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
-import type { User } from "@mouju/shared";
+import type { User, EventWithMyParticipant } from "@mouju/shared";
 import styles from "./HomePage.module.css";
+
+const MY_EVENT_STATUS_LABELS: Record<string, string> = {
+  joined: "参加済み",
+  answered: "回答済み",
+  withdrawn: "取り消し済み",
+  grouped: "グループ確定",
+};
 
 export default function HomePage() {
   const authState = useAuth();
   const navigate = useNavigate();
   const [meUser, setMeUser] = useState<User | null>(null);
+  const [myEvents, setMyEvents] = useState<EventWithMyParticipant[]>([]);
   const [eventId, setEventId] = useState("");
   const [eventIdError, setEventIdError] = useState("");
+  const [joinSuccess, setJoinSuccess] = useState("");
+  const [isJoining, setIsJoining] = useState(false);
+  const [actioningEventId, setActioningEventId] = useState<string | null>(null);
+
+  const refreshMyEvents = useCallback(() => {
+    apiClient.getMyEvents().then(setMyEvents).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (authState.status !== "authenticated") return;
     apiClient.getMe().then(setMeUser).catch(() => {});
-  }, [authState.status]);
+    refreshMyEvents();
+  }, [authState.status, refreshMyEvents]);
 
-  const handleJoinEvent = (e: FormEvent) => {
+  const handleJoinEvent = async (e: FormEvent) => {
     e.preventDefault();
     const trimmed = eventId.trim();
     if (!trimmed) {
       setEventIdError("イベントIDを入力してください");
       return;
     }
-    navigate(`/participant/events/${trimmed}/questions`);
+
+    setIsJoining(true);
+    setEventIdError("");
+    setJoinSuccess("");
+    try {
+      await apiClient.joinEvent(trimmed);
+      setEventId("");
+      setJoinSuccess("イベントに参加しました");
+      refreshMyEvents();
+    } catch (err) {
+      if (err instanceof Error && err.message.includes("404")) {
+        setEventIdError("イベントが見つかりませんでした。イベントIDを確認してください");
+      } else {
+        setEventIdError(
+          err instanceof Error ? err.message : "参加に失敗しました。しばらくしてからお試しください",
+        );
+      }
+    } finally {
+      setIsJoining(false);
+    }
+  };
+
+  const handleWithdraw = async (evId: string) => {
+    setActioningEventId(evId);
+    try {
+      await apiClient.withdrawEvent(evId);
+      refreshMyEvents();
+    } catch (err) {
+      console.error("withdraw failed:", err);
+    } finally {
+      setActioningEventId(null);
+    }
+  };
+
+  const handleRejoin = async (evId: string) => {
+    setActioningEventId(evId);
+    try {
+      await apiClient.rejoinEvent(evId);
+      refreshMyEvents();
+    } catch (err) {
+      console.error("rejoin failed:", err);
+    } finally {
+      setActioningEventId(null);
+    }
   };
 
   const handleLogout = async () => {
@@ -50,6 +109,9 @@ export default function HomePage() {
 
   const { user } = authState;
   const displayName = meUser?.nickname ?? user.displayName ?? "";
+
+  const activeEvents = myEvents.filter((ev) => ev.myStatus !== "withdrawn");
+  const withdrawnEvents = myEvents.filter((ev) => ev.myStatus === "withdrawn");
 
   return (
     <div className={styles.page}>
@@ -82,20 +144,79 @@ export default function HomePage() {
                   onChange={(e) => {
                     setEventId(e.target.value);
                     setEventIdError("");
+                    setJoinSuccess("");
                   }}
-                  placeholder="例: evt-abc123"
+                  placeholder="例: evt-a1b2c3d4"
                   className={styles.input}
+                  disabled={isJoining}
                 />
-                {eventIdError && (
-                  <p className={styles.inputError}>{eventIdError}</p>
-                )}
+                {eventIdError && <p className={styles.inputError}>{eventIdError}</p>}
+                {joinSuccess && <p className={styles.joinSuccessText}>{joinSuccess}</p>}
               </div>
-              <button type="submit" className={styles.primaryButton}>
-                参加する
+              <button type="submit" className={styles.primaryButton} disabled={isJoining}>
+                {isJoining ? "参加中..." : "参加する"}
               </button>
             </form>
           </div>
         </section>
+
+        {activeEvents.length > 0 && (
+          <section className={styles.myEventsSection}>
+            <h2 className={styles.sectionTitle}>参加中のイベント</h2>
+            <div className={styles.myEventList}>
+              {activeEvents.map((ev) => (
+                <div key={ev.eventId} className={styles.myEventCard}>
+                  <div className={styles.myEventCardMain}>
+                    <div className={styles.myEventInfo}>
+                      <span className={styles.myEventTitle}>{ev.title}</span>
+                      <span
+                        className={`${styles.myEventBadge} ${styles[`myStatus_${ev.myStatus}`] ?? ""}`}
+                      >
+                        {MY_EVENT_STATUS_LABELS[ev.myStatus] ?? ev.myStatus}
+                      </span>
+                    </div>
+                    <button
+                      className={styles.withdrawButton}
+                      onClick={() => handleWithdraw(ev.eventId)}
+                      disabled={actioningEventId === ev.eventId}
+                    >
+                      {actioningEventId === ev.eventId ? "..." : "参加取り消し"}
+                    </button>
+                  </div>
+                  <p className={styles.myEventId}>{ev.eventId}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {withdrawnEvents.length > 0 && (
+          <section className={styles.myEventsSection}>
+            <h2 className={styles.sectionTitle}>取り消し済みのイベント</h2>
+            <div className={styles.myEventList}>
+              {withdrawnEvents.map((ev) => (
+                <div key={ev.eventId} className={`${styles.myEventCard} ${styles.myEventCardWithdrawn}`}>
+                  <div className={styles.myEventCardMain}>
+                    <div className={styles.myEventInfo}>
+                      <span className={styles.myEventTitleMuted}>{ev.title}</span>
+                      <span className={`${styles.myEventBadge} ${styles.myStatus_withdrawn}`}>
+                        取り消し済み
+                      </span>
+                    </div>
+                    <button
+                      className={styles.rejoinButton}
+                      onClick={() => handleRejoin(ev.eventId)}
+                      disabled={actioningEventId === ev.eventId}
+                    >
+                      {actioningEventId === ev.eventId ? "..." : "再参加する"}
+                    </button>
+                  </div>
+                  <p className={styles.myEventId}>{ev.eventId}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section className={styles.linksSection}>
           <div className={styles.linkCard}>

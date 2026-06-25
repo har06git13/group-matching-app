@@ -1,0 +1,220 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { signOut } from "firebase/auth";
+
+import { auth } from "../lib/firebase";
+import { useAuth } from "../hooks/useAuth";
+import { apiClient } from "../lib/apiClient";
+import type { Event, OrganizationRole } from "@mouju/shared";
+import styles from "./AdminEventDetailPage.module.css";
+
+type EventWithRole = Event & { myRole: OrganizationRole };
+
+const STATUS_LABELS: Record<string, string> = {
+  draft: "準備中",
+  setup_approved: "設定承認済み",
+  collecting_answers: "回答受付中",
+  ready_to_generate: "グループ生成可能",
+  group_generated: "グループ案あり",
+  confirmed: "確定済み",
+  published: "公開中",
+};
+
+export default function AdminEventDetailPage() {
+  const authState = useAuth();
+  const navigate = useNavigate();
+  const { eventId } = useParams<{ eventId: string }>();
+
+  const [event, setEvent] = useState<EventWithRole | null>(null);
+  const [participantCount, setParticipantCount] = useState<number | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (authState.status !== "authenticated" || !eventId) return;
+
+    Promise.all([
+      apiClient.getAdminEvent(eventId),
+      apiClient.getEventParticipants(eventId),
+    ])
+      .then(([ev, participants]) => {
+        setEvent(ev);
+        const active = participants.filter((p) => p.status !== "withdrawn");
+        setParticipantCount(active.length);
+      })
+      .catch((err) => {
+        if (err instanceof Error && err.message.includes("403")) {
+          setError("このイベントの管理権限がありません");
+        } else if (err instanceof Error && err.message.includes("404")) {
+          setError("イベントが見つかりませんでした");
+        } else {
+          setError("イベント情報の取得に失敗しました");
+        }
+      })
+      .finally(() => setIsLoading(false));
+  }, [authState.status, eventId]);
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    navigate("/");
+  };
+
+  const handleCopyEventId = async () => {
+    if (!event) return;
+    try {
+      await navigator.clipboard.writeText(event.eventId);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Fallback for environments without clipboard API
+    }
+  };
+
+  if (authState.status === "loading" || isLoading) {
+    return (
+      <div className={styles.loadingPage}>
+        <p className={styles.loadingText}>読み込み中...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className={styles.page}>
+        <header className={styles.header}>
+          <Link to="/admin" className={styles.logo}>
+            もうじゅうがりAIこうよ
+          </Link>
+          <button className={styles.logoutButton} onClick={handleLogout}>
+            ログアウト
+          </button>
+        </header>
+        <main className={styles.main}>
+          <div className={styles.errorCard}>
+            <p className={styles.errorMessage}>{error}</p>
+            <Link to="/admin" className={styles.secondaryButton}>
+              管理者トップへ戻る
+            </Link>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (!event) return null;
+
+  const statusLabel = STATUS_LABELS[event.status] ?? event.status;
+  const statusClass = styles[`status_${event.status}`] ?? styles.status_draft;
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <Link to="/home" className={styles.logo}>
+          もうじゅうがりAIこうよ
+        </Link>
+        <button className={styles.logoutButton} onClick={handleLogout}>
+          ログアウト
+        </button>
+      </header>
+
+      <main className={styles.main}>
+        <div className={styles.breadcrumb}>
+          <Link to="/admin" className={styles.breadcrumbLink}>
+            管理者トップ
+          </Link>
+          <span className={styles.breadcrumbSep}>/</span>
+          <Link
+            to={`/admin/organizations/${event.organizationId}`}
+            className={styles.breadcrumbLink}
+          >
+            団体詳細
+          </Link>
+          <span className={styles.breadcrumbSep}>/</span>
+          <span className={styles.breadcrumbCurrent}>{event.title}</span>
+        </div>
+
+        <div className={styles.eventHeader}>
+          <div>
+            <div className={styles.eventTitleRow}>
+              <h1 className={styles.eventTitle}>{event.title}</h1>
+              <span className={`${styles.statusBadge} ${statusClass}`}>{statusLabel}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className={styles.grid}>
+          {/* イベントID */}
+          <div className={`${styles.card} ${styles.cardFullWidth}`}>
+            <p className={styles.cardTitle}>イベントID（参加者へ共有）</p>
+            <div className={styles.eventIdRow}>
+              <span className={styles.eventIdCode}>{event.eventId}</span>
+              <button className={styles.copyButton} onClick={handleCopyEventId}>
+                コピー
+              </button>
+            </div>
+            {copied && <p className={styles.copySuccess}>コピーしました</p>}
+          </div>
+
+          {/* 参加者数 */}
+          <div className={styles.card}>
+            <p className={styles.cardTitle}>参加者数</p>
+            <p className={styles.statNumber}>{participantCount ?? "—"}</p>
+            <p className={styles.statLabel}>人が参加中</p>
+          </div>
+
+          {/* イベント情報 */}
+          <div className={styles.card}>
+            <p className={styles.cardTitle}>イベント情報</p>
+            <div className={styles.infoRow}>
+              <span className={styles.infoLabel}>グループ目標人数</span>
+              <span className={styles.infoValue}>{event.targetGroupSize}人</span>
+            </div>
+            <div className={styles.infoRow}>
+              <span className={styles.infoLabel}>許容範囲</span>
+              <span className={styles.infoValue}>
+                {event.minGroupSize}〜{event.maxGroupSize}人
+              </span>
+            </div>
+            <div className={styles.infoRow}>
+              <span className={styles.infoLabel}>作成日</span>
+              <span className={styles.infoValue}>
+                {new Date(event.createdAt).toLocaleDateString("ja-JP")}
+              </span>
+            </div>
+          </div>
+
+          {/* 目的 */}
+          <div className={`${styles.card} ${styles.cardFullWidth}`}>
+            <p className={styles.cardTitle}>イベントの目的</p>
+            <p className={styles.purposeText}>{event.purpose}</p>
+          </div>
+        </div>
+
+        {/* 操作ナビ */}
+        <section className={styles.navSection}>
+          <p className={styles.navSectionTitle}>操作</p>
+          <div className={styles.navGrid}>
+            <Link
+              to={`/admin/events/${event.eventId}/participants`}
+              className={styles.navCard}
+            >
+              <span className={styles.navCardTitle}>参加者管理</span>
+              <span className={styles.navCardDesc}>参加者一覧・回答状況を確認</span>
+            </Link>
+
+            <div className={styles.navCardDisabled}>
+              <span className={styles.navCardDisabledTitle}>AIセットアップ</span>
+              <span className={styles.navCardDisabledDesc}>Phase 4で実装予定</span>
+            </div>
+
+            <div className={styles.navCardDisabled}>
+              <span className={styles.navCardDisabledTitle}>グループ生成</span>
+              <span className={styles.navCardDisabledDesc}>Phase 6で実装予定</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}

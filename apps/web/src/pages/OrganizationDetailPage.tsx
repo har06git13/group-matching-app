@@ -5,24 +5,40 @@ import { signOut } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
-import type { Organization, OrganizationRole } from "@mouju/shared";
+import type { Organization, OrganizationRole, Event } from "@mouju/shared";
 import styles from "./OrganizationDetailPage.module.css";
 
 type OrgWithRole = Organization & { myRole: OrganizationRole };
+
+const EVENT_STATUS_LABELS: Record<string, string> = {
+  draft: "準備中",
+  setup_approved: "設定承認済み",
+  collecting_answers: "回答受付中",
+  ready_to_generate: "グループ生成可能",
+  group_generated: "グループ案あり",
+  confirmed: "確定済み",
+  published: "公開中",
+};
 
 export default function OrganizationDetailPage() {
   const authState = useAuth();
   const navigate = useNavigate();
   const { organizationId } = useParams<{ organizationId: string }>();
   const [org, setOrg] = useState<OrgWithRole | null>(null);
+  const [events, setEvents] = useState<Event[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (authState.status !== "authenticated" || !organizationId) return;
-    apiClient
-      .getAdminOrganization(organizationId)
-      .then(setOrg)
+    Promise.all([
+      apiClient.getAdminOrganization(organizationId),
+      apiClient.getAdminOrgEvents(organizationId),
+    ])
+      .then(([orgData, eventsData]) => {
+        setOrg(orgData);
+        setEvents(eventsData);
+      })
       .catch((err) => {
         if (err instanceof Error && err.message.includes("403")) {
           setError("この団体の管理権限がありません");
@@ -125,13 +141,47 @@ export default function OrganizationDetailPage() {
         </div>
 
         <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>イベント一覧</h2>
-          <div className={styles.emptyCard}>
-            <p className={styles.emptyText}>まだイベントがありません</p>
-            <p className={styles.emptySubText}>
-              イベント作成機能は次のフェーズで実装されます
-            </p>
+          <div className={styles.sectionHeader}>
+            <h2 className={styles.sectionTitle}>イベント一覧</h2>
+            <Link
+              to={`/admin/organizations/${org.organizationId}/events/new`}
+              className={styles.createButton}
+            >
+              + イベントを作成
+            </Link>
           </div>
+
+          {events.length === 0 ? (
+            <div className={styles.emptyCard}>
+              <p className={styles.emptyText}>まだイベントがありません</p>
+              <p className={styles.emptySubText}>
+                「イベントを作成」からはじめましょう
+              </p>
+            </div>
+          ) : (
+            <div className={styles.eventList}>
+              {events.map((ev) => (
+                <Link
+                  key={ev.eventId}
+                  to={`/admin/events/${ev.eventId}`}
+                  className={styles.eventCard}
+                >
+                  <div className={styles.eventCardMain}>
+                    <span className={styles.eventTitle}>{ev.title}</span>
+                    <span
+                      className={`${styles.eventStatusBadge} ${styles[`evStatus_${ev.status}`] ?? ""}`}
+                    >
+                      {EVENT_STATUS_LABELS[ev.status] ?? ev.status}
+                    </span>
+                  </div>
+                  <p className={styles.eventMeta}>
+                    作成日: {new Date(ev.createdAt).toLocaleDateString("ja-JP")}
+                    　　ID: {ev.eventId}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          )}
         </section>
       </main>
     </div>

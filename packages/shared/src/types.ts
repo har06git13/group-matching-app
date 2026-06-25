@@ -40,6 +40,17 @@ export type OrganizationMemberWithUser = OrganizationMember & {
   userPhotoURL?: string;
 };
 
+export type EventParticipantWithUser = EventParticipant & {
+  userDisplayName: string;
+  userEmail: string;
+  userNickname?: string;
+  userPhotoURL?: string;
+};
+
+export type EventWithMyParticipant = Event & {
+  myStatus: EventParticipantStatus;
+};
+
 export type EventStatus =
   | "draft"
   | "setup_approved"

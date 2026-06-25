@@ -80,4 +80,73 @@ export const apiClient = {
         body: JSON.stringify({ role }),
       },
     ),
+
+  // Events
+  createEvent: (
+    organizationId: string,
+    data: {
+      title: string;
+      purpose: string;
+      description?: string;
+      targetGroupSize?: number;
+      minGroupSize?: number;
+      maxGroupSize?: number;
+    },
+  ) =>
+    request<import("@mouju/shared").Event>(
+      `/api/admin/organizations/${organizationId}/events`,
+      {
+        method: "POST",
+        body: JSON.stringify(data),
+      },
+    ),
+
+  getAdminOrgEvents: (organizationId: string) =>
+    request<import("@mouju/shared").Event[]>(
+      `/api/admin/organizations/${organizationId}/events`,
+    ),
+
+  getAdminEvent: (eventId: string) =>
+    request<import("@mouju/shared").Event & { myRole: import("@mouju/shared").OrganizationRole }>(
+      `/api/admin/events/${eventId}`,
+    ),
+
+  updateAdminEvent: (
+    eventId: string,
+    data: {
+      title?: string;
+      purpose?: string;
+      description?: string;
+      targetGroupSize?: number;
+      minGroupSize?: number;
+      maxGroupSize?: number;
+    },
+  ) =>
+    request<import("@mouju/shared").Event>(`/api/admin/events/${eventId}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+
+  getEventParticipants: (eventId: string) =>
+    request<import("@mouju/shared").EventParticipantWithUser[]>(
+      `/api/admin/events/${eventId}/participants`,
+    ),
+
+  joinEvent: (eventId: string) =>
+    request<import("@mouju/shared").EventParticipant>(`/api/events/${eventId}/join`, {
+      method: "POST",
+    }),
+
+  withdrawEvent: (eventId: string) =>
+    request<import("@mouju/shared").EventParticipant>(`/api/events/${eventId}/withdraw`, {
+      method: "POST",
+    }),
+
+  rejoinEvent: (eventId: string) =>
+    request<import("@mouju/shared").EventParticipant>(`/api/events/${eventId}/rejoin`, {
+      method: "POST",
+    }),
+
+  getMyEvents: () =>
+    request<import("@mouju/shared").EventWithMyParticipant[]>("/api/me/events"),
 };

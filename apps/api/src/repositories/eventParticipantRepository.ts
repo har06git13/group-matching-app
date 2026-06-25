@@ -9,7 +9,6 @@ import type {
   EventWithMyParticipant,
   Event,
 } from "@mouju/shared";
-import { findOrganizationMember } from "./organizationRepository.js";
 
 type EventParticipantDoc = Omit<EventParticipant, "joinedAt" | "answeredAt" | "withdrawnAt" | "updatedAt"> & {
   joinedAt: Timestamp;

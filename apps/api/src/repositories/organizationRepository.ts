@@ -43,6 +43,7 @@ export async function createOrganization(params: {
   const organizationId = orgRef.id;
   const memberId = `${organizationId}_${params.ownerUid}`;
   const memberRef = firestore.collection("organizationMembers").doc(memberId);
+  const counterRef = firestore.collection("organizationCounters").doc(organizationId);
 
   const now = FieldValue.serverTimestamp();
 
@@ -63,6 +64,8 @@ export async function createOrganization(params: {
       joinedAt: now,
       updatedAt: now,
     });
+    // カウンターをオーナー分(1)で初期化し、以降の joinEvent と整合させる
+    t.set(counterRef, { memberCount: 1 });
   });
 
   const snap = await orgRef.get();

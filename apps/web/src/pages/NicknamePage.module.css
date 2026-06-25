@@ -1,0 +1,184 @@
+.page {
+  min-height: 100vh;
+  background-color: #FBFAFD;
+}
+
+.header {
+  padding: 16px 32px;
+  background: #FFFFFF;
+  border-bottom: 1px solid #E8E6F0;
+}
+
+.backLink {
+  font-size: 14px;
+  color: #5961D8;
+  text-decoration: none;
+}
+
+.backLink:hover {
+  text-decoration: underline;
+}
+
+.main {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 48px 32px;
+}
+
+.card {
+  background: #FFFFFF;
+  border-radius: 20px;
+  padding: 32px;
+  box-shadow: 0px 6px 18px rgba(26, 32, 44, 0.08), 0px 2px 6px rgba(26, 32, 44, 0.04);
+}
+
+.title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #283142;
+  margin: 0 0 8px;
+}
+
+.description {
+  font-size: 14px;
+  line-height: 22px;
+  color: #6B7285;
+  margin: 0 0 24px;
+}
+
+.currentNickname {
+  font-size: 14px;
+  color: #6B7285;
+  background: #F4F2F8;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 0 0 24px;
+}
+
+.currentNickname strong {
+  color: #283142;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.inputGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inputLabel {
+  font-size: 14px;
+  font-weight: 500;
+  color: #283142;
+}
+
+.input {
+  height: 44px;
+  padding: 0 14px;
+  font-size: 16px;
+  border: 1px solid #E8E6F0;
+  border-radius: 12px;
+  background: #FFFFFF;
+  color: #283142;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.input:focus {
+  border-color: #7C83FD;
+  box-shadow: 0 0 0 3px rgba(124, 131, 253, 0.12);
+}
+
+.input::placeholder {
+  color: #98A1B2;
+}
+
+.charCount {
+  font-size: 12px;
+  color: #98A1B2;
+  margin: 0;
+  text-align: right;
+}
+
+.error {
+  font-size: 14px;
+  color: #E46A6A;
+  margin: 0;
+}
+
+.success {
+  font-size: 14px;
+  color: #5961D8;
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.primaryButton {
+  padding: 14px 32px;
+  background-color: #7C83FD;
+  color: #FFFFFF;
+  font-size: 16px;
+  font-weight: 500;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  min-height: 48px;
+}
+
+.primaryButton:hover:not(:disabled) {
+  background-color: #5961D8;
+}
+
+.primaryButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cancelLink {
+  font-size: 14px;
+  color: #6B7285;
+  text-decoration: none;
+}
+
+.cancelLink:hover {
+  text-decoration: underline;
+}
+
+.loadingPage {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #FBFAFD;
+}
+
+.loadingText {
+  font-size: 16px;
+  color: #6B7285;
+}
+
+@media (max-width: 600px) {
+  .header {
+    padding: 14px 16px;
+  }
+
+  .main {
+    padding: 24px 16px;
+  }
+
+  .card {
+    padding: 20px 16px;
+  }
+}

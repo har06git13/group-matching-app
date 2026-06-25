@@ -1,8 +1,11 @@
 import "dotenv/config";
 
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
 import express from "express";
 
-import { requireAuth } from "./middleware/auth.js";
+import { meRouter } from "./routes/me.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 8080);
@@ -17,14 +20,19 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
-app.get("/api/me", requireAuth, (req, res) => {
-  res.json({
-    uid: req.user?.uid,
-    email: req.user?.email ?? null,
-    name: req.user?.name ?? null,
-    picture: req.user?.picture ?? null,
+app.use(meRouter);
+
+// React静的ファイル配信（本番環境）
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const clientDistPath = path.resolve(__dirname, "../../web/dist");
+
+if (process.env.NODE_ENV === "production") {
+  app.use(express.static(clientDistPath));
+
+  app.get("*", (_req, res) => {
+    res.sendFile(path.join(clientDistPath, "index.html"));
   });
-});
+}
 
 app.listen(port, "0.0.0.0", () => {
   console.log(`API server: http://localhost:${port}`);

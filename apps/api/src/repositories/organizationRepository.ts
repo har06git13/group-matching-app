@@ -206,11 +206,3 @@ export async function updateMemberRole(
   return toOrganizationMember(updated.data() as OrganizationMemberDoc);
 }
 
-export async function getNextMemberNumber(organizationId: string): Promise<string> {
-  const snaps = await firestore
-    .collection("organizationMembers")
-    .where("organizationId", "==", organizationId)
-    .get();
-  const count = snaps.size + 1;
-  return `P${String(count).padStart(3, "0")}`;
-}

@@ -9,7 +9,7 @@ import type {
   EventWithMyParticipant,
   Event,
 } from "@mouju/shared";
-import { findOrganizationMember, getNextMemberNumber } from "./organizationRepository.js";
+import { findOrganizationMember } from "./organizationRepository.js";
 
 type EventParticipantDoc = Omit<EventParticipant, "joinedAt" | "answeredAt" | "withdrawnAt" | "updatedAt"> & {
   joinedAt: Timestamp;
@@ -107,51 +107,67 @@ export async function joinEvent(params: {
 }): Promise<EventParticipant> {
   const { eventId, organizationId, uid } = params;
   const docId = participantDocId(eventId, uid);
-  const ref = firestore.collection("eventParticipants").doc(docId);
+  const participantRef = firestore.collection("eventParticipants").doc(docId);
+  const memberDocId = `${organizationId}_${uid}`;
+  const memberRef = firestore.collection("organizationMembers").doc(memberDocId);
+  // organizationCounters/{organizationId} でメンバー番号をアトミックに管理
+  const counterRef = firestore.collection("organizationCounters").doc(organizationId);
   const now = FieldValue.serverTimestamp();
 
-  const existingSnap = await ref.get();
-  if (existingSnap.exists) {
-    const existing = existingSnap.data() as EventParticipantDoc;
-    if (existing.status !== "withdrawn") {
-      throw new Error("Already joined");
+  let resultStatus: "created" | "alreadyJoined" | "withdrawn" = "created" as "created" | "alreadyJoined" | "withdrawn";
+
+  await firestore.runTransaction(async (t) => {
+    // トランザクション内では先に全 read を完了させる
+    const [participantSnap, memberSnap, counterSnap] = await Promise.all([
+      t.get(participantRef),
+      t.get(memberRef),
+      t.get(counterRef),
+    ]);
+
+    if (participantSnap.exists) {
+      const existing = participantSnap.data() as EventParticipantDoc;
+      resultStatus = existing.status === "withdrawn" ? "withdrawn" : "alreadyJoined";
+      return;
     }
-    // Already withdrawn → treat as rejoin
-    return rejoinEvent(eventId, uid);
-  }
 
-  // Get or create organizationMembers record for memberNumber
-  let member = await findOrganizationMember(organizationId, uid);
-  let memberNumber: string;
+    // memberNumber をアトミックに採番
+    let memberNumber: string;
+    if (!memberSnap.exists) {
+      const currentCount = counterSnap.exists
+        ? (counterSnap.data()!.memberCount as number)
+        : 0;
+      const newCount = currentCount + 1;
+      memberNumber = `P${String(newCount).padStart(3, "0")}`;
+      t.set(counterRef, { memberCount: newCount }, { merge: true });
+      t.set(memberRef, {
+        organizationMemberId: memberDocId,
+        organizationId,
+        uid,
+        role: "user",
+        memberNumber,
+        joinedAt: now,
+        updatedAt: now,
+      });
+    } else {
+      memberNumber = memberSnap.data()!.memberNumber as string;
+    }
 
-  if (!member) {
-    memberNumber = await getNextMemberNumber(organizationId);
-    const memberId = `${organizationId}_${uid}`;
-    await firestore.collection("organizationMembers").doc(memberId).set({
-      organizationMemberId: memberId,
+    t.set(participantRef, {
+      eventParticipantId: docId,
+      eventId,
       organizationId,
       uid,
-      role: "user",
       memberNumber,
+      status: "joined" as EventParticipantStatus,
       joinedAt: now,
       updatedAt: now,
     });
-  } else {
-    memberNumber = member.memberNumber;
-  }
-
-  await ref.set({
-    eventParticipantId: docId,
-    eventId,
-    organizationId,
-    uid,
-    memberNumber,
-    status: "joined" as EventParticipantStatus,
-    joinedAt: now,
-    updatedAt: now,
   });
 
-  const snap = await ref.get();
+  if (resultStatus === "alreadyJoined") throw new Error("Already joined");
+  if (resultStatus === "withdrawn") return rejoinEvent(eventId, uid);
+
+  const snap = await participantRef.get();
   return toEventParticipant(snap.data() as EventParticipantDoc);
 }
 

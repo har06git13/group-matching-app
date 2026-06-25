@@ -13,13 +13,17 @@ export default function AdminTopPage() {
   const navigate = useNavigate();
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasAdminRole, setHasAdminRole] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (authState.status !== "authenticated") return;
     apiClient
       .getAdminOrganizations()
-      .then(setOrganizations)
+      .then((orgs) => {
+        setOrganizations(orgs);
+        setHasAdminRole(orgs.length > 0);
+      })
       .catch(() => setError("団体一覧の取得に失敗しました"))
       .finally(() => setIsLoading(false));
   }, [authState.status]);
@@ -33,6 +37,40 @@ export default function AdminTopPage() {
     return (
       <div className={styles.loadingPage}>
         <p className={styles.loadingText}>読み込み中...</p>
+      </div>
+    );
+  }
+
+  if (!error && !hasAdminRole) {
+    return (
+      <div className={styles.page}>
+        <header className={styles.header}>
+          <Link to="/home" className={styles.logo}>
+            もうじゅうがりAIこうよ
+          </Link>
+          <div className={styles.headerRight}>
+            <button className={styles.logoutButton} onClick={handleLogout}>
+              ログアウト
+            </button>
+          </div>
+        </header>
+        <main className={styles.main}>
+          <div className={styles.restrictedCard}>
+            <p className={styles.restrictedTitle}>管理者向けのページです</p>
+            <p className={styles.restrictedDescription}>
+              この画面を利用するには、owner または admin のロールが必要です。
+              団体を新規登録するか、既存団体のオーナーから権限を付与してもらってください。
+            </p>
+            <div className={styles.restrictedActions}>
+              <Link to="/organizations/new" className={styles.primaryButton}>
+                団体を登録する
+              </Link>
+              <Link to="/home" className={styles.ghostButton}>
+                ホームへ戻る
+              </Link>
+            </div>
+          </div>
+        </main>
       </div>
     );
   }
@@ -67,40 +105,26 @@ export default function AdminTopPage() {
           </div>
         )}
 
-        {!error && organizations.length === 0 && (
-          <div className={styles.emptyCard}>
-            <p className={styles.emptyTitle}>まだ管理している団体がありません</p>
-            <p className={styles.emptyDescription}>
-              団体を登録すると、イベントの作成・管理ができるようになります。
-            </p>
-            <Link to="/organizations/new" className={styles.primaryButton}>
-              団体を登録する
-            </Link>
-          </div>
-        )}
-
-        {organizations.length > 0 && (
-          <div className={styles.orgList}>
-            {organizations.map((org) => (
-              <div key={org.organizationId} className={styles.orgCard}>
-                <div className={styles.orgCardInner}>
-                  <div>
-                    <h2 className={styles.orgName}>{org.name}</h2>
-                    <p className={styles.orgMeta}>
-                      作成日: {new Date(org.createdAt).toLocaleDateString("ja-JP")}
-                    </p>
-                  </div>
-                  <Link
-                    to={`/admin/organizations/${org.organizationId}`}
-                    className={styles.secondaryButton}
-                  >
-                    詳細を見る
-                  </Link>
+        <div className={styles.orgList}>
+          {organizations.map((org) => (
+            <div key={org.organizationId} className={styles.orgCard}>
+              <div className={styles.orgCardInner}>
+                <div>
+                  <h2 className={styles.orgName}>{org.name}</h2>
+                  <p className={styles.orgMeta}>
+                    作成日: {new Date(org.createdAt).toLocaleDateString("ja-JP")}
+                  </p>
                 </div>
+                <Link
+                  to={`/admin/organizations/${org.organizationId}`}
+                  className={styles.secondaryButton}
+                >
+                  詳細を見る
+                </Link>
               </div>
-            ))}
-          </div>
-        )}
+            </div>
+          ))}
+        </div>
       </main>
     </div>
   );

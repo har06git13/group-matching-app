@@ -35,7 +35,7 @@ function HomePage() {
       const result = await signInWithPopup(auth, googleProvider);
       const idToken = await result.user.getIdToken();
 
-      const response = await fetch("/api/auth/me", {
+      const response = await fetch("/api/me", {
         headers: {
           Authorization: `Bearer ${idToken}`,
         },

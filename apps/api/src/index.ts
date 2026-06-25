@@ -17,7 +17,7 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
-app.get("/api/auth/me", requireAuth, (req, res) => {
+app.get("/api/me", requireAuth, (req, res) => {
   res.json({
     uid: req.user?.uid,
     email: req.user?.email ?? null,

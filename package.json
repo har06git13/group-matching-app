@@ -5,8 +5,8 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "concurrently -n frontend,backend \"npm run dev --prefix frontend\" \"npm run dev --prefix backend\"",
-    "build": "npm run build --prefix frontend && npm run build --prefix backend"
+    "dev": "concurrently -n web,api \"npm run dev --prefix apps/web\" \"npm run dev --prefix apps/api\"",
+    "build": "npm run build --prefix apps/web && npm run build --prefix apps/api"
   },
   "keywords": [],
   "author": "",

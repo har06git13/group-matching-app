@@ -1,8 +1,12 @@
 {
-  "name": "@group-matching-app/shared",
+  "name": "@mouju/shared",
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts"
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  }
 }

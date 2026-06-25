@@ -1,9 +1,9 @@
-import type { Timestamp } from "firebase-admin/firestore";
-
 // ─── ロール ───────────────────────────────────────────────
 export type OrganizationRole = "owner" | "admin" | "user";
 
 // ─── Firestore ドキュメント型 ─────────────────────────────
+// createdAt / updatedAt / その他日時フィールドは ISO 8601 文字列で扱う。
+// firebase-admin の Timestamp は apps/api 側だけで扱い、shared には持ち込まない。
 
 export type User = {
   uid: string;
@@ -11,16 +11,16 @@ export type User = {
   displayName: string;
   photoURL?: string;
   nickname?: string;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type Organization = {
   organizationId: string;
   name: string;
   ownerUid: string;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type OrganizationMember = {
@@ -29,8 +29,8 @@ export type OrganizationMember = {
   uid: string;
   role: OrganizationRole;
   memberNumber: string;
-  joinedAt: Timestamp;
-  updatedAt: Timestamp;
+  joinedAt: string;
+  updatedAt: string;
 };
 
 export type EventStatus =
@@ -56,9 +56,9 @@ export type Event = {
   maxGroupSize: number;
   currentGenerationCount: number;
   maxGenerationCount: number;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-  publishedAt?: Timestamp;
+  createdAt: string;
+  updatedAt: string;
+  publishedAt?: string;
 };
 
 export type EventParticipantStatus = "joined" | "answered" | "withdrawn" | "grouped";
@@ -70,10 +70,10 @@ export type EventParticipant = {
   uid: string;
   memberNumber: string;
   status: EventParticipantStatus;
-  joinedAt: Timestamp;
-  answeredAt?: Timestamp;
-  withdrawnAt?: Timestamp;
-  updatedAt: Timestamp;
+  joinedAt: string;
+  answeredAt?: string;
+  withdrawnAt?: string;
+  updatedAt: string;
 };
 
 export type QuestionType = "text" | "textarea" | "singleSelect" | "multiSelect";
@@ -88,8 +88,8 @@ export type EventQuestion = {
   order: number;
   source: "ai" | "manual";
   status: "draft" | "approved";
-  createdAt: Timestamp;
-  approvedAt?: Timestamp;
+  createdAt: string;
+  approvedAt?: string;
 };
 
 export type GroupingCriteria = {
@@ -100,8 +100,8 @@ export type GroupingCriteria = {
   priority: number;
   weight: number;
   status: "draft" | "approved";
-  createdAt: Timestamp;
-  approvedAt?: Timestamp;
+  createdAt: string;
+  approvedAt?: string;
 };
 
 export type ParticipantAnswer = {
@@ -110,8 +110,8 @@ export type ParticipantAnswer = {
   organizationId: string;
   uid: string;
   answers: Record<string, string | string[]>;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type AnalyzedAnswer = {
@@ -125,8 +125,8 @@ export type AnalyzedAnswer = {
   supportHints: string[];
   conversationSeeds: string[];
   promptVersion: string;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type GeneratedGroup = {
@@ -153,9 +153,9 @@ export type GroupResult = {
   overallComment: string;
   warnings: string[];
   createdBy: string;
-  createdAt: Timestamp;
-  confirmedAt?: Timestamp;
-  publishedAt?: Timestamp;
+  createdAt: string;
+  confirmedAt?: string;
+  publishedAt?: string;
 };
 
 export type AgentType = "adminSetup" | "answerAnalysis" | "grouping" | "conversationSupport";
@@ -172,5 +172,5 @@ export type AiExecutionLog = {
   outputRef?: string;
   errorMessage?: string;
   createdBy: string;
-  createdAt: Timestamp;
+  createdAt: string;
 };

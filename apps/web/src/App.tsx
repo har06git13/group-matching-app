@@ -50,7 +50,7 @@ function HomePage() {
       console.log("Authenticated user:", authenticatedUser);
 
       setUser(result.user);
-      navigate("/events");
+      navigate("/home");
     } catch (error) {
       console.error("Google login failed:", error);
       setErrorMessage("GoogleログインまたはAPI認証に失敗しました。");

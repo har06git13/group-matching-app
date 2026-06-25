@@ -2,7 +2,8 @@
   "name": "group-matching-app",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "concurrently -n web,api \"npm run dev --prefix apps/web\" \"npm run dev --prefix apps/api\"",
@@ -11,7 +12,6 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
   "devDependencies": {
     "concurrently": "^10.0.3"
   }

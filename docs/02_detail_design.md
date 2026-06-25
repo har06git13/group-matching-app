@@ -1,0 +1,790 @@
+# もうじゅうがりAIこうよ 詳細設計書
+
+最終更新: 2026年6月23日
+
+## 1. ドキュメント概要
+
+### 1.1 目的
+
+本ドキュメントは、「もうじゅうがりAIこうよ」のMVPを実装するための詳細設計書である。
+
+要件定義書で整理したサービス目的・MVP範囲・安全性方針を、Claude CodeなどのAI開発支援ツールが実装に落とし込める粒度まで具体化する。
+
+本ドキュメント内に、実装に必要な技術選定・画面構成・データ構造・API設計・AI処理設計を含める。
+
+別途データ構造専用ファイルは用意しない。  
+Claude Codeは、本ドキュメントの「Firestore設計」を正として扱う。
+
+---
+
+## 2. 設計方針
+
+### 2.1 MVPの最優先方針
+
+MVPでは、以下を最優先する。
+
+- Googleログインからグループ公開までの一連の流れが動くこと
+- 管理者側と参加者側の価値がデモで伝わること
+- AIが「質問項目」「グループ分け基準」「回答分析」「グループ案」「会話スターター」を生成できること
+- AIの出力を管理者が確認・承認してから参加者に公開すること
+- 個人情報・不安情報・センシティブ情報を慎重に扱うこと
+- Cloud Run / Firebase / Firestore / Gemini API を使ったGoogle Cloud構成にすること
+
+### 2.2 MVPで仮決めする事項
+
+| 項目 | MVPでの仮決め |
+| --- | --- |
+| グループ人数 | イベント作成時に `targetGroupSize` を入力する。初期値は4人。 |
+| グループ人数の許容幅 | `minGroupSize = 3`、`maxGroupSize = 5` を基本とする。 |
+| 質問タイプ | `text` / `textarea` / `singleSelect` / `multiSelect` を扱う。 |
+| 回答分析タイミング | 参加者が回答を保存したタイミングでAI分析する。未分析回答がある場合はグループ生成前にまとめて分析する。 |
+| グループ結果保存形式 | Firestoreでは `groupResults` にグループ配列を埋め込む。MVPでは別コレクションの `groups` / `groupMembers` は作らない。 |
+| 団体切り替え | MVPでは専用UIは作らない。管理者トップで管理可能団体を一覧表示する。 |
+| 手動調整 | MVPでは必須にしない。未実装でも主要デモは成立する。 |
+| 公開取り消し | `published` を解除して `confirmed` に戻す。参加者画面では結果非表示に戻す。 |
+| 再生成回数 | AIグループ生成が成功した回数を `currentGenerationCount` に加算し、最大3回までとする。 |
+| 担当アドミン変更 | MVPではオーナーのみ変更できる。イベント作成者を初期担当アドミンにする。 |
+
+---
+
+## 3. システム構成
+
+### 3.1 採用技術
+
+| 区分 | 技術 | 用途 |
+| --- | --- | --- |
+| フロントエンド | React | 画面実装 |
+| フロントエンド | TypeScript | 型安全な実装 |
+| フロントエンド | Vite | 開発環境・ビルド |
+| フロントエンド | React Router | 画面遷移 |
+| バックエンド | Node.js | API実行環境 |
+| バックエンド | Express | REST API |
+| バックエンド | TypeScript | 型安全な実装 |
+| 認証 | Firebase Auth | Googleログイン |
+| 認証 | Firebase Admin SDK | API側IDトークン検証 |
+| DB | Firestore | アプリデータ保存 |
+| AI | Gemini API | AI生成処理 |
+| 実行環境 | Cloud Run | React + Expressの1コンテナ実行 |
+| 機密情報 | Secret Manager | Gemini APIキー等の管理 |
+| ログ | Cloud Logging | 技術ログ・エラー確認 |
+| コンテナ | Dockerfile | Cloud Runデプロイ |
+| イメージ管理 | Artifact Registry | Dockerイメージ管理 |
+| CI/CD | Cloud Build | 余裕があれば導入 |
+
+UIライブラリは必須ではない。Chakra UIを使ってもよいが、使わなくてもよい。  
+UIの見た目・余白・配色・文言トーンは `docs/DESIGN.md` を正とする。
+
+### 3.2 全体アーキテクチャ
+
+```mermaid
+flowchart TD
+    U[ユーザー]
+    U --> FE[React / Vite]
+    FE -->|Authorization: Bearer Firebase ID Token| API[Express API]
+    API --> AUTH[Firebase Admin SDK]
+    AUTH --> FBAuth[Firebase Auth]
+    API --> FS[Firestore]
+    API --> GEMINI[Gemini API]
+    API --> SM[Secret Manager]
+    API --> LOG[Cloud Logging]
+    FE --> CR[Cloud Run]
+    API --> CR
+```
+
+### 3.3 Secret Managerの役割
+
+Secret Managerは、Gemini APIキーなどの「外に漏れると困る秘密情報」をGoogle Cloud側で安全に保存するサービスである。
+
+今回のアプリでは、主に以下のように使う。
+
+- Gemini APIキーをコードに直接書かない
+- `.env` をGitHubへ上げない
+- Cloud Run上のサーバーが、実行時にSecret ManagerからAPIキーを読む
+- APIキーを変更したいときに、コードを修正せずSecret Manager側で差し替えられる
+
+ローカル開発では `.env` に `GEMINI_API_KEY` を置く。  
+本番環境では、同じ値をSecret Managerに置き、Cloud Runのサービスアカウントに読み取り権限を付ける。
+
+React側からGemini APIを直接呼ばない。Gemini APIは必ずExpress API側から呼ぶ。
+
+### 3.4 Cloud Run構成
+
+MVPでは、React画面とExpress APIを1つのCloud Runサービスで動かす。
+
+```txt
+Cloud Run Service
+└ app container
+   ├ dist/client        # Reactのビルド成果物
+   ├ dist/server        # Express APIのビルド成果物
+   ├ /api/*             # Express API
+   └ /*                 # React Router用にindex.htmlを返す
+```
+
+Cloud Runは、プロジェクトをアップロードしたら勝手にReactとExpressを見分けてくれるサービスではない。
+
+今回のMVPでは、以下のようにする。
+
+1. Reactをビルドして静的ファイルにする。
+2. Express APIをビルドする。
+3. Expressが `/api/*` をAPIとして処理する。
+4. ExpressがReactのビルド済みファイルを静的配信する。
+5. `/api/*` 以外のURLはReact Router用に `index.html` を返す。
+
+---
+
+## 4. 推奨ディレクトリ構成
+
+```txt
+project-root/
+├ README.md
+├ AGENTS.md
+├ package.json
+├ tsconfig.json
+├ Dockerfile
+├ .env.example
+├ .gitignore
+│
+├ docs/
+│  ├ 01_requirements.md
+│  ├ 02_detail_design.md
+│  ├ 03_implementation_plan.md
+│  ├ DESIGN.md
+│  └ setup_guide.md
+│
+├ apps/
+│  ├ web/
+│  │  ├ index.html
+│  │  ├ vite.config.ts
+│  │  └ src/
+│  │     ├ main.tsx
+│  │     ├ App.tsx
+│  │     ├ routes/
+│  │     ├ pages/
+│  │     ├ components/
+│  │     ├ hooks/
+│  │     ├ lib/
+│  │     └ types/
+│  │
+│  └ api/
+│     └ src/
+│        ├ server.ts
+│        ├ app.ts
+│        ├ config/
+│        ├ middleware/
+│        ├ routes/
+│        ├ services/
+│        ├ agents/
+│        ├ repositories/
+│        ├ validators/
+│        └ types/
+│
+└ packages/
+   └ shared/
+      └ src/
+         ├ types.ts
+         └ constants.ts
+```
+
+---
+
+## 5. 画面設計
+
+### 5.1 共通画面
+
+| パス | 画面 | 対象 | 内容 |
+| --- | --- | --- | --- |
+| `/` | トップページ | 未ログイン/全ユーザー | サービス説明、Googleログイン |
+| `/home` | ログイン後ホーム | ログイン済み | イベントID入力、参加中イベント一覧、管理者導線、団体登録導線 |
+| `/nickname` | ニックネーム設定 | ログイン済み | アカウント共通ニックネーム設定 |
+| `/organizations/new` | 団体登録 | ログイン済み | 団体作成、作成者をownerにする |
+
+### 5.2 管理者画面
+
+| パス | 画面 | 権限 | 内容 |
+| --- | --- | --- | --- |
+| `/admin` | 管理者トップ | owner/admin | 管理可能団体一覧 |
+| `/admin/organizations/:organizationId` | 団体詳細 | owner/admin | 団体情報、イベント一覧 |
+| `/admin/organizations/:organizationId/edit` | 団体情報編集 | owner | 団体名などを編集 |
+| `/admin/organizations/:organizationId/members` | メンバー・権限管理 | owner | メンバー一覧、role変更 |
+| `/admin/organizations/:organizationId/events/new` | イベント作成 | owner/admin | イベント情報入力、eventId自動生成 |
+| `/admin/events/:eventId` | イベント詳細 | owner/admin | 状態、イベントID、操作導線 |
+| `/admin/events/:eventId/setup` | AIセットアップ | owner/assignedAdmin | 管理者入力、AI提案、質問・基準承認 |
+| `/admin/events/:eventId/participants` | 参加者管理 | owner/admin | 参加者一覧、回答状況 |
+| `/admin/events/:eventId/groups` | グループ結果管理 | owner/assignedAdmin | グループ案、確定、公開、公開取り消し |
+
+### 5.3 参加者画面
+
+| パス | 画面 | 対象 | 内容 |
+| --- | --- | --- | --- |
+| `/participant/events/:eventId/questions` | 質問回答 | 対象イベント参加者 | 質問表示、回答保存 |
+| `/participant/events/:eventId/result` | 結果表示 | 対象イベント参加者 | 公開済みグループ結果、会話スターター |
+
+---
+
+## 6. 認証・認可設計
+
+### 6.1 認証
+
+ReactからExpress APIを呼ぶときは、Firebase AuthのIDトークンを送る。
+
+```txt
+Authorization: Bearer <Firebase ID Token>
+```
+
+Express API側ではFirebase Admin SDKを使ってIDトークンを検証し、`uid` を取得する。
+
+### 6.2 団体ロール
+
+```ts
+type OrganizationRole = 'owner' | 'admin' | 'user';
+```
+
+団体ロールは `OrganizationMember.role` で管理する。
+
+### 6.3 担当アドミン
+
+担当アドミンは `Event.assignedAdminUid` で管理する。  
+団体ロールではない。
+
+`assignedAdminUid` に設定できるのは、対象団体の `owner` または `admin` のみ。
+
+### 6.4 認可ルール
+
+| 操作 | 必要な権限 |
+| --- | --- |
+| 団体登録 | ログイン済みユーザー |
+| 団体情報編集 | owner |
+| ロール変更 | owner |
+| イベント作成 | owner/admin |
+| 担当アドミン変更 | owner |
+| イベント詳細閲覧 | owner/admin |
+| 参加者一覧閲覧 | owner/admin |
+| AIセットアップ | owner または assignedAdmin |
+| 質問・基準承認 | owner または assignedAdmin |
+| グループ生成 | owner または assignedAdmin |
+| グループ確定 | owner または assignedAdmin |
+| グループ公開 | owner または assignedAdmin |
+| 公開取り消し | owner または assignedAdmin |
+| イベント参加 | ログイン済みユーザー |
+| 参加取り消し | 対象イベント参加者 |
+| 再参加 | 対象イベントに参加履歴があるユーザー |
+| 質問回答 | 対象イベント参加者 |
+| 参加者向け結果確認 | 対象イベント参加者、かつ結果公開済み |
+
+---
+
+## 7. Firestore設計
+
+### 7.1 コレクション一覧
+
+| コレクション | 主な用途 |
+| --- | --- |
+| `users` | Firebase Auth UIDに紐づくユーザー情報 |
+| `organizations` | 団体情報 |
+| `organizationMembers` | 団体とユーザー、ロール、団体内表示番号の紐づけ |
+| `events` | イベント情報とイベント状態 |
+| `eventParticipants` | どのユーザーがどのイベントに参加しているか |
+| `eventQuestions` | AIが提案し、管理者が承認した質問項目 |
+| `groupingCriteria` | AIが提案し、管理者が承認したグループ分け基準 |
+| `participantAnswers` | 参加者の回答 |
+| `analyzedAnswers` | AIが要約・構造化した参加者回答 |
+| `groupResults` | グループ生成結果 |
+| `aiExecutionLogs` | AI処理の実行ログ |
+
+### 7.2 users
+
+ドキュメントID：`uid`
+
+```ts
+type User = {
+  uid: string;
+  email: string;
+  displayName: string;
+  photoURL?: string;
+  nickname?: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+};
+```
+
+### 7.3 organizations
+
+ドキュメントID：`organizationId`
+
+```ts
+type Organization = {
+  organizationId: string;
+  name: string;
+  ownerUid: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+};
+```
+
+### 7.4 organizationMembers
+
+ドキュメントID：`${organizationId}_${uid}`
+
+```ts
+type OrganizationMember = {
+  organizationMemberId: string;
+  organizationId: string;
+  uid: string;
+  role: 'owner' | 'admin' | 'user';
+  memberNumber: string;
+  joinedAt: Timestamp;
+  updatedAt: Timestamp;
+};
+```
+
+`memberNumber` は団体内で一意な表示用番号とする。
+
+例：`P001`, `P002`
+
+### 7.5 events
+
+ドキュメントID：`eventId`
+
+```ts
+type Event = {
+  eventId: string;
+  organizationId: string;
+  title: string;
+  purpose: string;
+  description?: string;
+  status:
+    | 'draft'
+    | 'setup_approved'
+    | 'collecting_answers'
+    | 'ready_to_generate'
+    | 'group_generated'
+    | 'confirmed'
+    | 'published';
+  assignedAdminUid: string;
+  createdBy: string;
+  targetGroupSize: number;
+  minGroupSize: number;
+  maxGroupSize: number;
+  currentGenerationCount: number;
+  maxGenerationCount: number;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+  publishedAt?: Timestamp;
+};
+```
+
+### 7.6 eventParticipants
+
+ドキュメントID：`${eventId}_${uid}`
+
+```ts
+type EventParticipant = {
+  eventParticipantId: string;
+  eventId: string;
+  organizationId: string;
+  uid: string;
+  memberNumber: string;
+  status: 'joined' | 'answered' | 'withdrawn' | 'grouped';
+  joinedAt: Timestamp;
+  answeredAt?: Timestamp;
+  withdrawnAt?: Timestamp;
+  updatedAt: Timestamp;
+};
+```
+
+### 7.7 eventQuestions
+
+ドキュメントID：`questionId`
+
+```ts
+type EventQuestion = {
+  questionId: string;
+  eventId: string;
+  text: string;
+  questionType: 'text' | 'textarea' | 'singleSelect' | 'multiSelect';
+  options?: string[];
+  required: boolean;
+  order: number;
+  source: 'ai' | 'manual';
+  status: 'draft' | 'approved';
+  createdAt: Timestamp;
+  approvedAt?: Timestamp;
+};
+```
+
+### 7.8 groupingCriteria
+
+ドキュメントID：`criteriaId`
+
+```ts
+type GroupingCriteria = {
+  criteriaId: string;
+  eventId: string;
+  label: string;
+  description: string;
+  priority: number;
+  weight: number;
+  status: 'draft' | 'approved';
+  createdAt: Timestamp;
+  approvedAt?: Timestamp;
+};
+```
+
+### 7.9 participantAnswers
+
+ドキュメントID：`${eventId}_${uid}`
+
+```ts
+type ParticipantAnswer = {
+  answerId: string;
+  eventId: string;
+  organizationId: string;
+  uid: string;
+  answers: Record<string, string | string[]>;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+};
+```
+
+### 7.10 analyzedAnswers
+
+ドキュメントID：`${eventId}_${uid}`
+
+```ts
+type AnalyzedAnswer = {
+  analysisId: string;
+  eventId: string;
+  organizationId: string;
+  uid: string;
+  interests: string[];
+  talkTopics: string[];
+  concernSummary?: string;
+  supportHints: string[];
+  conversationSeeds: string[];
+  promptVersion: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+};
+```
+
+### 7.11 groupResults
+
+ドキュメントID：`groupResultId`
+
+```ts
+type GroupResult = {
+  groupResultId: string;
+  eventId: string;
+  organizationId: string;
+  generationNo: number;
+  status: 'draft' | 'confirmed' | 'published' | 'discarded';
+  criteriaSnapshot: GroupingCriteria[];
+  groups: GeneratedGroup[];
+  overallComment: string;
+  warnings: string[];
+  createdBy: string;
+  createdAt: Timestamp;
+  confirmedAt?: Timestamp;
+  publishedAt?: Timestamp;
+};
+
+type GeneratedGroup = {
+  groupId: string;
+  groupName: string;
+  members: string[];
+  adminReason: string;
+  participantSummary: string;
+  conversationStarters: string[];
+  adminNotes: string[];
+  order: number;
+};
+```
+
+MVPでは、`groups` と `groupMembers` の別コレクションは作らず、`groupResults.groups` に埋め込む。
+
+### 7.12 aiExecutionLogs
+
+ドキュメントID：`aiExecutionLogId`
+
+```ts
+type AiExecutionLog = {
+  aiExecutionLogId: string;
+  organizationId: string;
+  eventId: string;
+  agentType: 'adminSetup' | 'answerAnalysis' | 'grouping' | 'conversationSupport';
+  promptVersion: string;
+  model: string;
+  status: 'success' | 'failed';
+  inputSummary: string;
+  outputRef?: string;
+  errorMessage?: string;
+  createdBy: string;
+  createdAt: Timestamp;
+};
+```
+
+Cloud Loggingには個人情報や自由記述を出さず、Firestore上のログにも必要以上の生データを保存しない。
+
+---
+
+## 8. API設計
+
+### 8.1 共通ルール
+
+- 認証必須APIでは `Authorization: Bearer <Firebase ID Token>` を必須とする。
+- 管理者向けAPIは `/api/admin/...` にまとめる。
+- 参加者向けAPIは `/api/participant/...` にまとめる。
+- イベント参加など共通導線は `/api/events/...` に置く。
+- APIレスポンスはJSONに統一する。
+- エラーは共通形式で返す。
+
+### 8.2 共通API
+
+| Method | Path | 内容 |
+| --- | --- | --- |
+| GET | `/api/health` | ヘルスチェック |
+| GET | `/api/me` | ログインユーザー情報取得 |
+| PUT | `/api/me` | ニックネーム更新 |
+
+### 8.3 団体API
+
+| Method | Path | 権限 | 内容 |
+| --- | --- | --- | --- |
+| POST | `/api/organizations` | login | 団体作成 |
+| GET | `/api/organizations/mine` | login | 自分が所属する団体一覧 |
+| GET | `/api/admin/organizations` | owner/admin | 管理可能団体一覧 |
+| GET | `/api/admin/organizations/:organizationId` | owner/admin | 団体詳細取得 |
+| PUT | `/api/admin/organizations/:organizationId` | owner | 団体情報更新 |
+| GET | `/api/admin/organizations/:organizationId/members` | owner | メンバー一覧取得 |
+| PUT | `/api/admin/organizations/:organizationId/members/:uid/role` | owner | ロール変更 |
+
+### 8.4 管理者向けイベントAPI
+
+| Method | Path | 権限 | 内容 |
+| --- | --- | --- | --- |
+| POST | `/api/admin/organizations/:organizationId/events` | owner/admin | イベント作成 |
+| GET | `/api/admin/events/:eventId` | owner/admin | イベント詳細取得 |
+| PUT | `/api/admin/events/:eventId` | owner/assignedAdmin | イベント情報更新 |
+| PUT | `/api/admin/events/:eventId/assigned-admin` | owner | 担当アドミン変更 |
+| GET | `/api/admin/events/:eventId/participants` | owner/admin | 参加者一覧・回答状況取得 |
+| POST | `/api/admin/events/:eventId/participants/:uid/withdraw` | owner/admin | 管理者による参加取り消し（Should） |
+
+### 8.5 AIセットアップAPI
+
+| Method | Path | 権限 | 内容 |
+| --- | --- | --- | --- |
+| POST | `/api/admin/events/:eventId/ai/setup` | owner/assignedAdmin | AI質問・基準提案 |
+| GET | `/api/admin/events/:eventId/setup` | owner/assignedAdmin | 質問・基準案取得 |
+| PUT | `/api/admin/events/:eventId/setup` | owner/assignedAdmin | 質問・基準案編集 |
+| POST | `/api/admin/events/:eventId/setup/approve` | owner/assignedAdmin | 質問・基準承認 |
+
+### 8.6 参加者API
+
+| Method | Path | 権限 | 内容 |
+| --- | --- | --- | --- |
+| POST | `/api/events/:eventId/join` | login | イベント参加 |
+| POST | `/api/events/:eventId/withdraw` | participant | 参加取り消し |
+| POST | `/api/events/:eventId/rejoin` | participant/history | 再参加 |
+| GET | `/api/me/events` | login | 自分の参加イベント一覧 |
+| GET | `/api/participant/events/:eventId/questions` | participant | 質問取得 |
+| GET | `/api/participant/events/:eventId/answers/me` | participant | 自分の回答取得 |
+| PUT | `/api/participant/events/:eventId/answers/me` | participant | 回答保存・更新 |
+| GET | `/api/participant/events/:eventId/result` | participant + published | 参加者向け結果取得 |
+
+### 8.7 グループAPI
+
+| Method | Path | 権限 | 内容 |
+| --- | --- | --- | --- |
+| POST | `/api/admin/events/:eventId/groups/generate` | owner/assignedAdmin | グループ案生成 |
+| GET | `/api/admin/events/:eventId/groups` | owner/admin | グループ案一覧取得 |
+| POST | `/api/admin/events/:eventId/groups/:groupResultId/confirm` | owner/assignedAdmin | グループ案確定 |
+| POST | `/api/admin/events/:eventId/groups/:groupResultId/publish` | owner/assignedAdmin | グループ公開 |
+| POST | `/api/admin/events/:eventId/groups/:groupResultId/unpublish` | owner/assignedAdmin | 公開取り消し |
+
+---
+
+## 9. AIエージェント設計
+
+### 9.1 AdminSetupAgent
+
+入力：
+
+- eventId
+- organizationId
+- イベント目的
+- 参加者層
+- 避けたい状態
+- 重視したいこと
+- 自由入力
+
+出力：
+
+```ts
+type AdminSetupOutput = {
+  questions: EventQuestion[];
+  criteria: GroupingCriteria[];
+  notes: string[];
+};
+```
+
+### 9.2 AnswerAnalysisAgent
+
+入力：
+
+- eventId
+- uid
+- 承認済み質問
+- 参加者回答
+
+出力：
+
+```ts
+type AnswerAnalysisOutput = {
+  interests: string[];
+  talkTopics: string[];
+  concernSummary?: string;
+  supportHints: string[];
+  conversationSeeds: string[];
+};
+```
+
+### 9.3 GroupingAgent
+
+入力：
+
+- eventId
+- 承認済み基準
+- 参加者一覧
+- 分析済み回答
+- targetGroupSize / minGroupSize / maxGroupSize
+
+出力：
+
+```ts
+type GroupingOutput = {
+  groups: GeneratedGroup[];
+  overallComment: string;
+  warnings: string[];
+};
+```
+
+### 9.4 ConversationSupportAgent
+
+入力：
+
+- groupResultId
+- group情報
+- 参加者向けに表示可能な情報
+
+出力：
+
+```ts
+type ConversationSupportOutput = {
+  participantSummary: string;
+  conversationStarters: string[];
+  selfIntroductionHints: string[];
+};
+```
+
+### 9.5 AI出力検証
+
+AI出力に対して、最低限以下を検証する。
+
+- JSONとしてパースできるか
+- 必須項目が存在するか
+- 存在しないUIDが含まれていないか
+- withdrawn の参加者が含まれていないか
+- 同じ参加者が複数グループに入っていないか
+- 未割り当て参加者がいないか
+- グループ人数が許容範囲内か
+- 参加者向け文面に管理者向け注意点が混ざっていないか
+- センシティブ情報を直接表示していないか
+
+---
+
+## 10. 状態遷移
+
+### 10.1 Event.status
+
+```txt
+draft
+  ↓
+setup_approved
+  ↓
+collecting_answers
+  ↓
+ready_to_generate
+  ↓
+group_generated
+  ↓
+confirmed
+  ↓
+published
+```
+
+公開取り消し：
+
+```txt
+published → confirmed
+```
+
+### 10.2 EventParticipant.status
+
+```txt
+joined → answered → grouped
+joined → withdrawn
+answered → withdrawn
+withdrawn → joined / answered
+```
+
+再参加時：
+
+- 過去回答がある場合：`withdrawn` → `answered`
+- 過去回答がない場合：`withdrawn` → `joined`
+
+### 10.3 GroupResult.status
+
+```txt
+draft → confirmed → published
+```
+
+再生成で使わなくなった案：
+
+```txt
+draft → discarded
+```
+
+公開取り消し：
+
+```txt
+published → confirmed
+```
+
+---
+
+## 11. ログ・セキュリティ
+
+### 11.1 Cloud Loggingに出すもの
+
+- API名
+- ステータス
+- エラー種別
+- 処理時間
+- eventId
+- organizationId
+- agentType
+
+### 11.2 Cloud Loggingに出さないもの
+
+- 参加者の自由記述
+- メールアドレス
+- AIプロンプト全文
+- AI出力全文
+- センシティブ情報の可能性がある内容
+
+### 11.3 APIキー管理
+
+- ローカルでは `.env`
+- 本番では Secret Manager
+- `.env` とサービスアカウントキーはGit管理しない
+- Gemini APIキーはフロントエンドに露出させない

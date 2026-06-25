@@ -59,22 +59,22 @@ AIは質問項目・グループ分け基準・回答分析・グループ案・
 
 本プロジェクトでは、原則として以下の技術を使用する。
 
-| 区分 | 技術 | 用途 |
-| --- | --- | --- |
-| フロントエンド | React | 画面実装 |
-| フロントエンド | TypeScript | 型安全な実装 |
-| フロントエンド | Vite | 開発環境・ビルド |
-| フロントエンド | React Router | 画面遷移 |
-| バックエンド | Node.js | API実行環境 |
-| バックエンド | Express | REST API |
-| バックエンド | TypeScript | 型安全な実装 |
-| 認証 | Firebase Auth | Googleログイン |
-| 認証 | Firebase Admin SDK | API側IDトークン検証 |
-| DB | Firestore | アプリデータ保存 |
-| AI | Gemini API | AI生成処理 |
-| 実行環境 | Cloud Run | React + Express の1コンテナ実行 |
-| 機密情報 | Secret Manager | Gemini APIキー等の管理 |
-| ログ | Cloud Logging | 技術ログ・エラー確認 |
+| 区分           | 技術               | 用途                            |
+| -------------- | ------------------ | ------------------------------- |
+| フロントエンド | React              | 画面実装                        |
+| フロントエンド | TypeScript         | 型安全な実装                    |
+| フロントエンド | Vite               | 開発環境・ビルド                |
+| フロントエンド | React Router       | 画面遷移                        |
+| バックエンド   | Node.js            | API実行環境                     |
+| バックエンド   | Express            | REST API                        |
+| バックエンド   | TypeScript         | 型安全な実装                    |
+| 認証           | Firebase Auth      | Googleログイン                  |
+| 認証           | Firebase Admin SDK | API側IDトークン検証             |
+| DB             | Firestore          | アプリデータ保存                |
+| AI             | Gemini API         | AI生成処理                      |
+| 実行環境       | Cloud Run          | React + Express の1コンテナ実行 |
+| 機密情報       | Secret Manager     | Gemini APIキー等の管理          |
+| ログ           | Cloud Logging      | 技術ログ・エラー確認            |
 
 ### 4.1 UIライブラリ方針
 
@@ -207,14 +207,14 @@ Express / Firebase Admin SDK / Gemini API のバックエンドを配置する�
 団体ロールは以下の3種類のみとする。
 
 ```ts
-type OrganizationRole = 'owner' | 'admin' | 'user';
+type OrganizationRole = "owner" | "admin" | "user";
 ```
 
-| role | 内容 |
-| --- | --- |
+| role  | 内容                                                            |
+| ----- | --------------------------------------------------------------- |
 | owner | 団体作成者。団体情報編集・権限管理ができる。admin権限も兼ねる。 |
-| admin | 団体内のイベント管理・参加者管理ができる。 |
-| user | 一般ユーザー。イベント参加・回答・公開結果確認ができる。 |
+| admin | 団体内のイベント管理・参加者管理ができる。                      |
+| user  | 一般ユーザー。イベント参加・回答・公開結果確認ができる。        |
 
 ### 7.2 使用してはいけないロール
 
@@ -346,7 +346,7 @@ git status
 ブランチを切る場合は、いきなり作成せず、まず以下を提案する。
 
 - ブランチの用途
-- ブランチ名
+- ブランチ名(最後に(作業者の名前)-claudeをつける)
 - 作業範囲
 
 例：
@@ -355,8 +355,9 @@ git status
 ### ブランチ提案
 
 用途: 認証・共通レイアウトの実装
-ブランチ名: `feature/auth-layout`
+ブランチ名: `feature/auth-layout-io-claude`
 作業範囲:
+
 - Firebase Auth連携
 - トップページ
 - ログイン後ホーム
@@ -414,15 +415,19 @@ pullによって作業内容に影響がありそうな変更が入った場合�
 ### pull後の確認
 
 #### 取得した変更
+
 - ...
 
 #### 影響がありそうな範囲
+
 - ...
 
 #### 作業前に確認したファイル
+
 - ...
 
 #### 注意点
+
 - ...
 ```
 
@@ -491,35 +496,44 @@ gh issue comment 12 --body-file .\tmp\issue-comment.md
 ## 作業記録
 
 ### 投稿先Issue分類
+
 - システム設計・仕様 / フロントエンド / バックエンド / AI・プロンプト / 環境構築・デプロイ
 
 ### 対象コミット
+
 - `<commit hash>` `<commit message>`
 
 ### やったこと
+
 - ...
 
 ### 変更した主なファイル
+
 - `path/to/file`
 
 ### 実行した確認
+
 - `npm run typecheck`
 - `npm run lint`
 - `npm run build`
 
 ### 確認結果
+
 - 成功 / 失敗 / 未実行
 
 ### 確認してほしいこと
+
 - 画面上で確認してほしい導線
 - 表示文言やUIの違和感
 - Firebase / Google Cloud など人間側で必要な操作
 - 未確認の項目
 
 ### 次ステップ
+
 - ...
 
 ### 注意点・保留
+
 - ...
 ```
 
@@ -533,28 +547,35 @@ gh issue comment 12 --body-file .\tmp\issue-comment.md
 ## 作業完了報告
 
 ### やったこと
+
 - ...
 
 ### 変更した主なファイル
+
 - `path/to/file`
 
 ### 実行した確認
+
 - `npm run typecheck`
 - `npm run lint`
 - `npm run build`
 
 ### 確認結果
+
 - 成功 / 失敗 / 未実行
 
 ### 人間に確認してほしいこと
+
 - 画面上で確認してほしい導線
 - 表示文言やUIの違和感
 - Firebase / Google Cloud など人間側で必要な操作
 
 ### 次ステップ
+
 - 次に着手できるPhaseまたはタスク
 
 ### Issueコメント案
+
 - 投稿先Issue分類
 - コピペ用コメント本文
 ```
@@ -572,3 +593,4 @@ gh issue comment 12 --body-file .\tmp\issue-comment.md
 - Gemini APIキーをフロントエンドへ露出させない。
 - 参加者向けに管理者向け注意点や不安情報を直接表示しない。
 - 旧データ構造案や旧バージョンのドキュメントを参照しない。
+- 英語でスクリプトの説明をする(コメント、エラーメッセージなどはすべて日本語で出力)。

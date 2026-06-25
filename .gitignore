@@ -18,6 +18,9 @@ dist-ssr/
 frontend/dist/
 backend/dist/
 
+# Compiled JS artifacts in shared src (TypeScript source is canonical)
+packages/shared/src/*.js
+
 # Environment variables
 .env
 .env.*

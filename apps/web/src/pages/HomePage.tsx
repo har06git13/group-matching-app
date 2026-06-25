@@ -1,18 +1,26 @@
-import { useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { signOut } from "firebase/auth";
 
 import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
+import { apiClient } from "../lib/apiClient";
+import type { User } from "@mouju/shared";
 import styles from "./HomePage.module.css";
 
 export default function HomePage() {
   const authState = useAuth();
   const navigate = useNavigate();
+  const [meUser, setMeUser] = useState<User | null>(null);
   const [eventId, setEventId] = useState("");
   const [eventIdError, setEventIdError] = useState("");
 
-  const handleJoinEvent = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (authState.status !== "authenticated") return;
+    apiClient.getMe().then(setMeUser).catch(() => {});
+  }, [authState.status]);
+
+  const handleJoinEvent = (e: FormEvent) => {
     e.preventDefault();
     const trimmed = eventId.trim();
     if (!trimmed) {
@@ -41,13 +49,14 @@ export default function HomePage() {
   }
 
   const { user } = authState;
+  const displayName = meUser?.nickname ?? user.displayName ?? "";
 
   return (
     <div className={styles.page}>
       <header className={styles.header}>
         <span className={styles.logo}>もうじゅうがりAIこうよ</span>
         <div className={styles.headerRight}>
-          <span className={styles.userName}>{user.displayName}</span>
+          <span className={styles.userName}>{displayName}</span>
           <button className={styles.logoutButton} onClick={handleLogout}>
             ログアウト
           </button>

@@ -1,65 +1,48 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import {
-  getRedirectResult,
-  onAuthStateChanged,
-  signInWithRedirect,
-} from "firebase/auth";
+import { signInWithPopup } from "firebase/auth";
 
 import { auth, googleProvider } from "../lib/firebase";
-import { apiClient } from "../lib/apiClient";
+import { useAuth } from "../hooks/useAuth";
 import styles from "./TopPage.module.css";
 
 export default function TopPage() {
   const navigate = useNavigate();
-  const [isProcessing, setIsProcessing] = useState(true);
+  const authState = useAuth();
   const [isLoginLoading, setIsLoginLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
+  // すでにログイン済みなら /home へ
   useEffect(() => {
-    // Googleリダイレクト後の結果を取得する
-    getRedirectResult(auth)
-      .then(async (result) => {
-        if (result?.user) {
-          await apiClient.getMe();
-          navigate("/home", { replace: true });
-          return;
-        }
+    if (authState.status === "authenticated") {
+      navigate("/home", { replace: true });
+    }
+  }, [authState.status, navigate]);
 
-        // リダイレクト結果がない場合、既ログイン状態を確認する
-        const unsubscribe = onAuthStateChanged(auth, (user) => {
-          if (user) {
-            navigate("/home", { replace: true });
-          } else {
-            setIsProcessing(false);
-          }
-          unsubscribe();
-        });
-      })
-      .catch((error) => {
-        console.error("Auth check failed:", error);
-        setErrorMessage("ログインに失敗しました。もう一度お試しください。");
-        setIsProcessing(false);
-      });
-  }, [navigate]);
-
-  const handleLogin = () => {
+  const handleLogin = async () => {
     setIsLoginLoading(true);
     setErrorMessage("");
-    // リダイレクト方式でGoogleログインを開始する（ポップアップ方式はCOOPと干渉するため使わない）
-    signInWithRedirect(auth, googleProvider).catch((error) => {
-      console.error("Sign in redirect failed:", error);
-      setErrorMessage("ログインを開始できませんでした。もう一度お試しください。");
+    try {
+      await signInWithPopup(auth, googleProvider);
+      navigate("/home", { replace: true });
+    } catch (error) {
+      console.error("Google login failed:", error);
+      setErrorMessage("ログインに失敗しました。もう一度お試しください。");
+    } finally {
       setIsLoginLoading(false);
-    });
+    }
   };
 
-  if (isProcessing) {
+  if (authState.status === "loading") {
     return (
       <div className={styles.loadingPage}>
         <p className={styles.loadingText}>読み込み中...</p>
       </div>
     );
+  }
+
+  if (authState.status === "authenticated") {
+    return null;
   }
 
   return (
@@ -81,7 +64,7 @@ export default function TopPage() {
             onClick={handleLogin}
             disabled={isLoginLoading}
           >
-            {isLoginLoading ? "Googleへ移動中..." : "Googleでログインする"}
+            {isLoginLoading ? "ログイン中..." : "Googleでログインする"}
           </button>
 
           {errorMessage && (

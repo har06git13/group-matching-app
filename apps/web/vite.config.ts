@@ -11,5 +11,9 @@ export default defineConfig({
         changeOrigin: true,
       },
     },
+    headers: {
+      // same-origin-allow-popups を設定することで、Firebase Auth のポップアップ通信を許可する
+      "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+    },
   },
 });

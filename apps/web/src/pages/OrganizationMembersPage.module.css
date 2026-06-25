@@ -1,0 +1,295 @@
+.page {
+  min-height: 100vh;
+  background-color: #FBFAFD;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 32px;
+  background: #FFFFFF;
+  border-bottom: 1px solid #E8E6F0;
+}
+
+.logo {
+  font-size: 16px;
+  font-weight: 700;
+  color: #5961D8;
+  text-decoration: none;
+}
+
+.logoutButton {
+  font-size: 14px;
+  color: #6B7285;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.logoutButton:hover {
+  background-color: #F4F2F8;
+}
+
+.main {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 40px 32px;
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+
+.breadcrumbLink {
+  color: #7C83FD;
+  text-decoration: none;
+}
+
+.breadcrumbLink:hover {
+  text-decoration: underline;
+}
+
+.breadcrumbSep {
+  color: #98A1B2;
+}
+
+.breadcrumbCurrent {
+  color: #6B7285;
+}
+
+.pageHeader {
+  margin-bottom: 32px;
+}
+
+.pageTitle {
+  font-size: 24px;
+  font-weight: 700;
+  color: #283142;
+  margin: 0 0 8px;
+}
+
+.pageDescription {
+  font-size: 14px;
+  color: #6B7285;
+  margin: 0;
+}
+
+.errorAlert {
+  padding: 12px 16px;
+  background-color: #FFF0F0;
+  border-radius: 12px;
+  border: 1px solid #F5C2C2;
+  margin-bottom: 24px;
+}
+
+.errorAlert p {
+  margin: 0;
+  font-size: 14px;
+  color: #E46A6A;
+}
+
+.memberList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.memberCard {
+  background: #FFFFFF;
+  border-radius: 16px;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-shadow: 0px 6px 18px rgba(26, 32, 44, 0.08), 0px 2px 6px rgba(26, 32, 44, 0.04);
+}
+
+.memberInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.memberNameRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.memberNumber {
+  font-size: 12px;
+  font-weight: 500;
+  color: #98A1B2;
+  background-color: #F4F2F8;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.memberName {
+  font-size: 16px;
+  font-weight: 600;
+  color: #283142;
+}
+
+.meBadge {
+  font-size: 12px;
+  color: #7C83FD;
+  background-color: #ECEBFF;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 500;
+}
+
+.memberEmail {
+  font-size: 13px;
+  color: #98A1B2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.memberRole {
+  flex-shrink: 0;
+}
+
+.roleBadge {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-block;
+}
+
+.role_owner {
+  background-color: #ECEBFF;
+  color: #5961D8;
+}
+
+.roleSelect {
+  padding: 8px 12px;
+  border: 1px solid #E8E6F0;
+  border-radius: 12px;
+  background: #FFFFFF;
+  color: #283142;
+  font-size: 14px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s;
+  min-width: 120px;
+}
+
+.roleSelect:focus {
+  border-color: #7C83FD;
+  box-shadow: 0 0 0 3px rgba(124, 131, 253, 0.12);
+}
+
+.roleSelect:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.emptyCard {
+  background: #FFFFFF;
+  border-radius: 16px;
+  padding: 40px;
+  text-align: center;
+  box-shadow: 0px 6px 18px rgba(26, 32, 44, 0.08), 0px 2px 6px rgba(26, 32, 44, 0.04);
+}
+
+.emptyText {
+  font-size: 16px;
+  color: #6B7285;
+  margin: 0;
+}
+
+.backLink {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.secondaryButton {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 20px;
+  background: #FFFFFF;
+  color: #5961D8;
+  font-size: 14px;
+  font-weight: 500;
+  border: 1px solid #D9D5F2;
+  border-radius: 12px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s;
+  min-height: 44px;
+}
+
+.secondaryButton:hover {
+  background-color: #ECEBFF;
+}
+
+.errorCard {
+  background: #FFFFFF;
+  border-radius: 20px;
+  padding: 48px 40px;
+  text-align: center;
+  box-shadow: 0px 6px 18px rgba(26, 32, 44, 0.08), 0px 2px 6px rgba(26, 32, 44, 0.04);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.errorMessage {
+  font-size: 16px;
+  color: #E46A6A;
+  margin: 0;
+}
+
+.loadingPage {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #FBFAFD;
+}
+
+.loadingText {
+  font-size: 16px;
+  color: #6B7285;
+}
+
+@media (max-width: 600px) {
+  .header {
+    padding: 14px 16px;
+  }
+
+  .main {
+    padding: 24px 16px;
+  }
+
+  .memberCard {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 16px;
+  }
+
+  .memberRole {
+    width: 100%;
+  }
+
+  .roleSelect {
+    width: 100%;
+  }
+}

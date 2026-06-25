@@ -33,6 +33,13 @@ export type OrganizationMember = {
   updatedAt: string;
 };
 
+export type OrganizationMemberWithUser = OrganizationMember & {
+  userDisplayName: string;
+  userEmail: string;
+  userNickname?: string;
+  userPhotoURL?: string;
+};
+
 export type EventStatus =
   | "draft"
   | "setup_approved"

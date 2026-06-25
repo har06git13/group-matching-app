@@ -1,0 +1,273 @@
+.page {
+  min-height: 100vh;
+  background-color: #FBFAFD;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 32px;
+  background: #FFFFFF;
+  border-bottom: 1px solid #E8E6F0;
+}
+
+.logo {
+  font-size: 16px;
+  font-weight: 700;
+  color: #5961D8;
+  text-decoration: none;
+}
+
+.logoutButton {
+  font-size: 14px;
+  color: #6B7285;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.logoutButton:hover {
+  background-color: #F4F2F8;
+}
+
+.main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 40px 32px;
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+
+.breadcrumbLink {
+  color: #7C83FD;
+  text-decoration: none;
+}
+
+.breadcrumbLink:hover {
+  text-decoration: underline;
+}
+
+.breadcrumbSep {
+  color: #98A1B2;
+}
+
+.breadcrumbCurrent {
+  color: #6B7285;
+}
+
+.card {
+  background: #FFFFFF;
+  border-radius: 20px;
+  padding: 40px;
+  box-shadow: 0px 6px 18px rgba(26, 32, 44, 0.08), 0px 2px 6px rgba(26, 32, 44, 0.04);
+}
+
+.pageTitle {
+  font-size: 24px;
+  font-weight: 700;
+  color: #283142;
+  margin: 0 0 32px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.inputGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inputLabel {
+  font-size: 14px;
+  font-weight: 500;
+  color: #283142;
+}
+
+.required {
+  color: #E46A6A;
+  margin-left: 2px;
+}
+
+.input {
+  height: 44px;
+  padding: 0 14px;
+  font-size: 16px;
+  border: 1px solid #E8E6F0;
+  border-radius: 12px;
+  background: #FFFFFF;
+  color: #283142;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.input:focus {
+  border-color: #7C83FD;
+  box-shadow: 0 0 0 3px rgba(124, 131, 253, 0.12);
+}
+
+.input::placeholder {
+  color: #98A1B2;
+}
+
+.inputError {
+  font-size: 13px;
+  color: #E46A6A;
+  margin: 0;
+}
+
+.inputHint {
+  font-size: 12px;
+  color: #98A1B2;
+  margin: 0;
+  text-align: right;
+}
+
+.errorAlert {
+  padding: 12px 16px;
+  background-color: #FFF0F0;
+  border-radius: 12px;
+  border: 1px solid #F5C2C2;
+}
+
+.errorAlert p {
+  margin: 0;
+  font-size: 14px;
+  color: #E46A6A;
+}
+
+.formActions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-top: 8px;
+}
+
+.cancelButton {
+  padding: 12px 24px;
+  background: #FFFFFF;
+  color: #5961D8;
+  font-size: 14px;
+  font-weight: 500;
+  border: 1px solid #D9D5F2;
+  border-radius: 999px;
+  text-decoration: none;
+  transition: background-color 0.2s;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.cancelButton:hover {
+  background-color: #ECEBFF;
+}
+
+.primaryButton {
+  padding: 12px 28px;
+  background-color: #7C83FD;
+  color: #FFFFFF;
+  font-size: 16px;
+  font-weight: 500;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  min-height: 48px;
+}
+
+.primaryButton:hover:not(:disabled) {
+  background-color: #5961D8;
+}
+
+.primaryButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.errorCard {
+  background: #FFFFFF;
+  border-radius: 20px;
+  padding: 48px 40px;
+  text-align: center;
+  box-shadow: 0px 6px 18px rgba(26, 32, 44, 0.08), 0px 2px 6px rgba(26, 32, 44, 0.04);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.errorMessage {
+  font-size: 16px;
+  color: #E46A6A;
+  margin: 0;
+}
+
+.secondaryButton {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 20px;
+  background: #FFFFFF;
+  color: #5961D8;
+  font-size: 14px;
+  font-weight: 500;
+  border: 1px solid #D9D5F2;
+  border-radius: 12px;
+  text-decoration: none;
+  transition: background-color 0.2s;
+  min-height: 44px;
+}
+
+.secondaryButton:hover {
+  background-color: #ECEBFF;
+}
+
+.loadingPage {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #FBFAFD;
+}
+
+.loadingText {
+  font-size: 16px;
+  color: #6B7285;
+}
+
+@media (max-width: 600px) {
+  .header {
+    padding: 14px 16px;
+  }
+
+  .main {
+    padding: 24px 16px;
+  }
+
+  .card {
+    padding: 24px 20px;
+  }
+
+  .formActions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .cancelButton,
+  .primaryButton {
+    text-align: center;
+    justify-content: center;
+  }
+}

@@ -5,6 +5,11 @@ import { useAuth } from "./hooks/useAuth";
 import TopPage from "./pages/TopPage";
 import HomePage from "./pages/HomePage";
 import NicknamePage from "./pages/NicknamePage";
+import NewOrganizationPage from "./pages/NewOrganizationPage";
+import AdminTopPage from "./pages/AdminTopPage";
+import OrganizationDetailPage from "./pages/OrganizationDetailPage";
+import OrganizationEditPage from "./pages/OrganizationEditPage";
+import OrganizationMembersPage from "./pages/OrganizationMembersPage";
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const authState = useAuth();
@@ -79,6 +84,46 @@ export default function App() {
         element={
           <RequireAuth>
             <NicknamePage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/organizations/new"
+        element={
+          <RequireAuth>
+            <NewOrganizationPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin"
+        element={
+          <RequireAuth>
+            <AdminTopPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/organizations/:organizationId"
+        element={
+          <RequireAuth>
+            <OrganizationDetailPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/organizations/:organizationId/edit"
+        element={
+          <RequireAuth>
+            <OrganizationEditPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/organizations/:organizationId/members"
+        element={
+          <RequireAuth>
+            <OrganizationMembersPage />
           </RequireAuth>
         }
       />

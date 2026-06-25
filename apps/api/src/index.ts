@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 
 import { meRouter } from "./routes/me.js";
+import { organizationsRouter } from "./routes/organizations.js";
+import { adminOrganizationsRouter } from "./routes/adminOrganizations.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 8080);
@@ -21,6 +23,8 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use(meRouter);
+app.use(organizationsRouter);
+app.use(adminOrganizationsRouter);
 
 // React静的ファイル配信（本番環境）
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

@@ -36,4 +36,48 @@ export const apiClient = {
       method: "PUT",
       body: JSON.stringify({ nickname }),
     }),
+
+  createOrganization: (name: string) =>
+    request<import("@mouju/shared").Organization>("/api/organizations", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    }),
+
+  getMyOrganizations: () =>
+    request<import("@mouju/shared").Organization[]>("/api/organizations/mine"),
+
+  getAdminOrganizations: () =>
+    request<import("@mouju/shared").Organization[]>("/api/admin/organizations"),
+
+  getAdminOrganization: (organizationId: string) =>
+    request<import("@mouju/shared").Organization & { myRole: import("@mouju/shared").OrganizationRole }>(
+      `/api/admin/organizations/${organizationId}`,
+    ),
+
+  updateOrganization: (organizationId: string, name: string) =>
+    request<import("@mouju/shared").Organization>(
+      `/api/admin/organizations/${organizationId}`,
+      {
+        method: "PUT",
+        body: JSON.stringify({ name }),
+      },
+    ),
+
+  getOrganizationMembers: (organizationId: string) =>
+    request<import("@mouju/shared").OrganizationMemberWithUser[]>(
+      `/api/admin/organizations/${organizationId}/members`,
+    ),
+
+  updateMemberRole: (
+    organizationId: string,
+    targetUid: string,
+    role: import("@mouju/shared").OrganizationRole,
+  ) =>
+    request<import("@mouju/shared").OrganizationMember>(
+      `/api/admin/organizations/${organizationId}/members/${targetUid}/role`,
+      {
+        method: "PUT",
+        body: JSON.stringify({ role }),
+      },
+    ),
 };

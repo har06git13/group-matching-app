@@ -119,3 +119,13 @@ export async function updateEventAssignedAdmin(
   const snap = await ref.get();
   return toEvent(snap.data() as EventDoc);
 }
+
+export async function updateEventStatus(eventId: string, status: EventStatus): Promise<Event> {
+  const ref = firestore.collection("events").doc(eventId);
+  await ref.update({
+    status,
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  const snap = await ref.get();
+  return toEvent(snap.data() as EventDoc);
+}

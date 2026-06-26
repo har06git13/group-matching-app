@@ -149,4 +149,57 @@ export const apiClient = {
 
   getMyEvents: () =>
     request<import("@mouju/shared").EventWithMyParticipant[]>("/api/me/events"),
+
+  // AI Setup
+  runAiSetup: (
+    eventId: string,
+    data: { participants: string; avoidances: string; priorities: string; freeText?: string },
+  ) =>
+    request<{
+      questions: import("@mouju/shared").EventQuestion[];
+      criteria: import("@mouju/shared").GroupingCriteria[];
+      notes: string[];
+    }>(`/api/admin/events/${eventId}/ai/setup`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  getEventSetup: (eventId: string) =>
+    request<{
+      questions: import("@mouju/shared").EventQuestion[];
+      criteria: import("@mouju/shared").GroupingCriteria[];
+    }>(`/api/admin/events/${eventId}/setup`),
+
+  updateEventSetup: (
+    eventId: string,
+    data: {
+      questions: Array<{
+        text: string;
+        questionType: import("@mouju/shared").QuestionType;
+        options?: string[];
+        required: boolean;
+        order: number;
+      }>;
+      criteria: Array<{
+        label: string;
+        description: string;
+        priority: number;
+        weight: number;
+      }>;
+    },
+  ) =>
+    request<{
+      questions: import("@mouju/shared").EventQuestion[];
+      criteria: import("@mouju/shared").GroupingCriteria[];
+    }>(`/api/admin/events/${eventId}/setup`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+
+  approveEventSetup: (eventId: string) =>
+    request<{
+      questions: import("@mouju/shared").EventQuestion[];
+      criteria: import("@mouju/shared").GroupingCriteria[];
+      eventStatus: string;
+    }>(`/api/admin/events/${eventId}/setup/approve`, { method: "POST" }),
 };

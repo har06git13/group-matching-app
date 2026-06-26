@@ -1,6 +1,6 @@
 # もうじゅうがりAIこうよ 実装計画書
 
-最終更新: 2026年6月23日
+最終更新: 2026年6月26日
 
 ## 1. ドキュメント概要
 
@@ -376,8 +376,10 @@ Firebase AuthのGoogleログインを実装し、ログイン前後の基本画�
 
 ### 9.5 人間側で必要な操作
 
-- Gemini APIキーを `.env` に設定する。
-- 必要に応じてGemini APIを有効化する。
+- Google CloudプロジェクトでGemini Enterprise Agent Platform（旧 Vertex AI API）を有効化する。
+- ローカル開発では `gcloud auth application-default login` を実行しADC認証を設定する。
+- `.env` に `GOOGLE_CLOUD_PROJECT`（プロジェクトID）と `GOOGLE_CLOUD_LOCATION`（例: `asia-northeast1`）を設定する。
+- Gemini APIキーは不要。
 
 ### 9.6 完了条件
 
@@ -582,9 +584,9 @@ Cloud Run上でReact + Expressの1コンテナ構成を動かす。
 - Cloud Run API有効化
 - Artifact Registry API有効化
 - Cloud Build API有効化
-- Secret Manager API有効化
-- Secret ManagerにGemini APIキー登録
-- Cloud RunサービスアカウントにSecret参照権限付与
+- **Gemini Enterprise Agent Platform有効化**（旧 Vertex AI API）
+- **Cloud RunのサービスアカウントにVertex AI利用権限を付与する（`roles/aiplatform.user`）**
+- Secret Manager API有効化（外部APIキーが必要な場合のみ）
 - Firebase Authの承認済みドメイン設定
 
 詳細は `docs/setup_guide.md` を参照する。
@@ -598,8 +600,8 @@ Cloud Run上でReact + Expressの1コンテナ構成を動かす。
 - [ ] `/api/health` が返る。
 - [ ] Googleログインできる。
 - [ ] Firestoreへ保存できる。
-- [ ] Secret Manager経由でGemini APIキーを読める。
-- [ ] Gemini APIを呼べる。
+- [ ] Gemini Enterprise Agent Platform経由でGeminiを呼べる。
+- [ ] サービスアカウントの権限でAI処理が動く。
 
 ---
 

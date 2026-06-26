@@ -1,6 +1,6 @@
 # もうじゅうがりAIこうよ 詳細設計書
 
-最終更新: 2026年6月23日
+最終更新: 2026年6月26日
 
 ## 1. ドキュメント概要
 
@@ -63,9 +63,9 @@ MVPでは、以下を最優先する。
 | 認証 | Firebase Auth | Googleログイン |
 | 認証 | Firebase Admin SDK | API側IDトークン検証 |
 | DB | Firestore | アプリデータ保存 |
-| AI | Gemini API | AI生成処理 |
+| AI | Vertex AI (Gemini Enterprise Agent Platform) | AI生成処理 |
 | 実行環境 | Cloud Run | React + Expressの1コンテナ実行 |
-| 機密情報 | Secret Manager | Gemini APIキー等の管理 |
+| 機密情報 | Secret Manager | 外部APIキー等の管理（Gemini呼び出し自体はADC/サービスアカウントを使用） |
 | ログ | Cloud Logging | 技術ログ・エラー確認 |
 | コンテナ | Dockerfile | Cloud Runデプロイ |
 | イメージ管理 | Artifact Registry | Dockerイメージ管理 |
@@ -84,28 +84,42 @@ flowchart TD
     API --> AUTH[Firebase Admin SDK]
     AUTH --> FBAuth[Firebase Auth]
     API --> FS[Firestore]
-    API --> GEMINI[Gemini API]
+    API --> AIC[aiClient層]
+    AIC --> GEMINI[Vertex AI / Gemini Enterprise Agent Platform]
     API --> SM[Secret Manager]
     API --> LOG[Cloud Logging]
     FE --> CR[Cloud Run]
     API --> CR
 ```
 
-### 3.3 Secret Managerの役割
+### 3.3 Gemini呼び出し方針
 
-Secret Managerは、Gemini APIキーなどの「外に漏れると困る秘密情報」をGoogle Cloud側で安全に保存するサービスである。
+Gemini呼び出しは、Vertex AI / Gemini Enterprise Agent Platform を経由する。
 
-今回のアプリでは、主に以下のように使う。
+AI StudioのGemini APIキーを直接呼ぶ方式は使用しない。
 
-- Gemini APIキーをコードに直接書かない
-- `.env` をGitHubへ上げない
-- Cloud Run上のサーバーが、実行時にSecret ManagerからAPIキーを読む
-- APIキーを変更したいときに、コードを修正せずSecret Manager側で差し替えられる
+ハッカソン要件でGoogle Cloud AI技術の利用が必須のため、Google Cloudプロジェクトに紐づくVertex AI経由とする。
 
-ローカル開発では `.env` に `GEMINI_API_KEY` を置く。  
-本番環境では、同じ値をSecret Managerに置き、Cloud Runのサービスアカウントに読み取り権限を付ける。
+**認証方式：**
 
-React側からGemini APIを直接呼ばない。Gemini APIは必ずExpress API側から呼ぶ。
+| 環境 | 認証 |
+| --- | --- |
+| ローカル開発 | `gcloud auth application-default login` によるADC（Application Default Credentials） |
+| Cloud Run本番 | Cloud Runのサービスアカウントに `roles/aiplatform.user` を付与して自動認証 |
+
+**aiClient層：**
+
+Gemini呼び出しは `aiClient` 層に分離する。各Agentは `aiClient` を通じてGeminiを呼ぶ。
+
+フロントエンドからAI APIを直接呼ばない。Gemini呼び出しは必ずExpress API側から行う。
+
+参加者1人ごと・フォーム入力ごとのAI呼び出しは禁止する。イベント情報・参加者回答はまとめて1回のリクエストで処理する。
+
+**Secret Managerの役割：**
+
+Vertex AI呼び出し自体はADC/サービスアカウントで認証するため、GeminiのAPIキーをSecret Managerに保存する必要はない。
+
+Secret Managerは今後追加される外部APIキーなど、コードに直接書けない秘密情報の管理に使用する。
 
 ### 3.4 Cloud Run構成
 
@@ -605,6 +619,24 @@ Cloud Loggingには個人情報や自由記述を出さず、Firestore上のロ�
 
 ## 9. AIエージェント設計
 
+### 9.0 aiClient層
+
+すべてのAgentは、Gemini呼び出しを直接行わず、`aiClient` 層を通じて呼び出す。
+
+`aiClient` 層の役割：
+
+- Vertex AI / Gemini Enterprise Agent Platform への接続を一元管理する
+- ローカル開発時はADC（`gcloud auth application-default login`）で認証する
+- Cloud Run本番ではサービスアカウントによる自動認証を使用する
+- モデル名・プロジェクトID・ロケーションの設定を一元管理する
+
+`aiClient` は `apps/api/src/lib/aiClient.ts` に配置する。
+
+**バッチ処理原則：**
+
+- イベント情報・参加者回答はまとめて1回のリクエストで処理する
+- 参加者1人ごと・フォーム入力ごとのAI呼び出しは禁止する
+
 ### 9.1 AdminSetupAgent
 
 入力：
@@ -782,9 +814,11 @@ published → confirmed
 - AI出力全文
 - センシティブ情報の可能性がある内容
 
-### 11.3 APIキー管理
+### 11.3 認証・APIキー管理
 
-- ローカルでは `.env`
-- 本番では Secret Manager
-- `.env` とサービスアカウントキーはGit管理しない
-- Gemini APIキーはフロントエンドに露出させない
+- Gemini呼び出しはVertex AI経由で行う。APIキーは使用しない
+- ローカル開発は `gcloud auth application-default login` でADC認証を使用する
+- Cloud Run本番はサービスアカウントに `roles/aiplatform.user` を付与して自動認証する
+- `.env` とサービスアカウントキーファイルはGit管理しない
+- Gemini呼び出しはフロントエンドから直接行わない。必ずExpress API経由とする
+- その他の外部APIキーが必要な場合はSecret Managerで管理する

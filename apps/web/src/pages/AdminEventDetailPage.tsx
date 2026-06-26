@@ -203,10 +203,13 @@ export default function AdminEventDetailPage() {
               <span className={styles.navCardDesc}>参加者一覧・回答状況を確認</span>
             </Link>
 
-            <div className={styles.navCardDisabled}>
-              <span className={styles.navCardDisabledTitle}>AIセットアップ</span>
-              <span className={styles.navCardDisabledDesc}>Phase 4で実装予定</span>
-            </div>
+            <Link
+              to={`/admin/events/${event.eventId}/setup`}
+              className={styles.navCard}
+            >
+              <span className={styles.navCardTitle}>AIセットアップ</span>
+              <span className={styles.navCardDesc}>質問・グループ分け基準をAIが提案</span>
+            </Link>
 
             <div className={styles.navCardDisabled}>
               <span className={styles.navCardDisabledTitle}>グループ生成</span>

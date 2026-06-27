@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import type { User } from "@mouju/shared";
+import LoadingPage from "../components/LoadingPage";
 import styles from "./NicknamePage.module.css";
 
 export default function NicknamePage() {
@@ -67,11 +68,7 @@ export default function NicknamePage() {
   };
 
   if (authState.status === "loading" || isFetching) {
-    return (
-      <div className={styles.loadingPage}>
-        <p className={styles.loadingText}>読み込み中...</p>
-      </div>
-    );
+    return <LoadingPage />;
   }
 
   return (

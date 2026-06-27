@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Route, Routes, useNavigate } from "react-router";
 
 import { useAuth } from "./hooks/useAuth";
+import LoadingPage from "./components/LoadingPage";
 import TopPage from "./pages/TopPage";
 import HomePage from "./pages/HomePage";
 import NicknamePage from "./pages/NicknamePage";
@@ -29,21 +30,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   }, [authState.status, navigate]);
 
   if (authState.status === "loading") {
-    return (
-      <div
-        style={{
-          minHeight: "100vh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "#FBFAFD",
-          fontSize: "16px",
-          color: "#6B7285",
-        }}
-      >
-        読み込み中...
-      </div>
-    );
+    return <LoadingPage />;
   }
 
   if (authState.status === "unauthenticated") return null;

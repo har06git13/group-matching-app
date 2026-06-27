@@ -6,6 +6,7 @@ import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import type { Event, OrganizationRole } from "@mouju/shared";
+import LoadingPage from "../components/LoadingPage";
 import styles from "./AdminEventDetailPage.module.css";
 
 type EventWithRole = Event & { myRole: OrganizationRole };
@@ -175,11 +176,7 @@ export default function AdminEventDetailPage() {
   };
 
   if (authState.status === "loading" || isLoading) {
-    return (
-      <div className={styles.loadingPage}>
-        <p className={styles.loadingText}>読み込み中...</p>
-      </div>
-    );
+    return <LoadingPage />;
   }
 
   if (error) {

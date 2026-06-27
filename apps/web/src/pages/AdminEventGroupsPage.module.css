@@ -186,6 +186,19 @@
   border-radius: 8px;
 }
 
+.aiWaitNote {
+  font-size: 13px;
+  color: #6B7285;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.retryHint {
+  font-size: 13px;
+  color: #6B7285;
+  margin: 4px 0 0;
+}
+
 .generateSuccess {
   font-size: 14px;
   color: #2E7D32;
@@ -384,9 +397,8 @@
   font-size: 12px;
   color: #5961D8;
   background: #ECEBFF;
-  padding: 3px 8px;
+  padding: 3px 10px;
   border-radius: 6px;
-  font-family: "Menlo", "Consolas", monospace;
 }
 
 .startersList {

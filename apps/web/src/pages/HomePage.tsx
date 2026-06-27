@@ -6,6 +6,7 @@ import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import type { User, EventWithMyParticipant } from "@mouju/shared";
+import LoadingPage from "../components/LoadingPage";
 import styles from "./HomePage.module.css";
 
 const MY_EVENT_STATUS_LABELS: Record<string, string> = {
@@ -95,11 +96,7 @@ export default function HomePage() {
   };
 
   if (authState.status === "loading") {
-    return (
-      <div className={styles.loadingPage}>
-        <p className={styles.loadingText}>読み込み中...</p>
-      </div>
-    );
+    return <LoadingPage />;
   }
 
   if (authState.status === "unauthenticated") {

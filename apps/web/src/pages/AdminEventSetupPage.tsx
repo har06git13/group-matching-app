@@ -6,6 +6,7 @@ import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import type { Event, EventQuestion, GroupingCriteria, OrganizationRole, QuestionType } from "@mouju/shared";
+import LoadingPage from "../components/LoadingPage";
 import styles from "./AdminEventSetupPage.module.css";
 
 type EventWithRole = Event & { myRole: OrganizationRole };
@@ -162,11 +163,7 @@ export default function AdminEventSetupPage() {
   };
 
   if (authState.status === "loading" || isLoading) {
-    return (
-      <div className={styles.loadingPage}>
-        <p className={styles.loadingText}>読み込み中...</p>
-      </div>
-    );
+    return <LoadingPage />;
   }
 
   if (pageError) {
@@ -310,8 +307,6 @@ export default function AdminEventSetupPage() {
               />
             </div>
 
-            {actionError && <p className={styles.actionError}>{actionError}</p>}
-
             <div className={styles.formActions}>
               <button
                 className={styles.primaryButton}
@@ -325,6 +320,17 @@ export default function AdminEventSetupPage() {
               >
                 {isRunningAi ? "AIが考え中です..." : "AIに質問・基準を提案してもらう"}
               </button>
+              {isRunningAi && (
+                <p className={styles.aiWaitNote}>
+                  AIが分析しています。30秒〜1分程度かかる場合があります。しばらくお待ちください。
+                </p>
+              )}
+              {actionError && (
+                <>
+                  <p className={styles.actionError}>{actionError}</p>
+                  <p className={styles.retryHint}>もう一度「AIに提案してもらう」を押してお試しください。</p>
+                </>
+              )}
             </div>
           </div>
         )}

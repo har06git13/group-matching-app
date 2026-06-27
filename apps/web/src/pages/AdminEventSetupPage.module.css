@@ -367,7 +367,7 @@
   margin-top: 8px;
 }
 
-/* エラー */
+/* エラー・AI待機 */
 .actionError {
   font-size: 14px;
   color: #E46A6A;
@@ -375,6 +375,19 @@
   border-radius: 8px;
   padding: 10px 14px;
   margin-top: 16px;
+}
+
+.aiWaitNote {
+  font-size: 13px;
+  color: #6B7285;
+  margin: 10px 0 0;
+  line-height: 1.6;
+}
+
+.retryHint {
+  font-size: 13px;
+  color: #6B7285;
+  margin: 4px 0 0;
 }
 
 /* AI提案カード */

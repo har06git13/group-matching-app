@@ -6,6 +6,7 @@ import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import type { Organization } from "@mouju/shared";
+import LoadingPage from "../components/LoadingPage";
 import styles from "./AdminTopPage.module.css";
 
 export default function AdminTopPage() {
@@ -34,11 +35,7 @@ export default function AdminTopPage() {
   };
 
   if (authState.status === "loading" || isLoading) {
-    return (
-      <div className={styles.loadingPage}>
-        <p className={styles.loadingText}>読み込み中...</p>
-      </div>
-    );
+    return <LoadingPage />;
   }
 
   if (!error && !hasAdminRole) {

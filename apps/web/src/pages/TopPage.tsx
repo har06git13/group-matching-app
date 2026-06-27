@@ -4,6 +4,7 @@ import { signInWithPopup } from "firebase/auth";
 
 import { auth, googleProvider } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
+import LoadingPage from "../components/LoadingPage";
 import styles from "./TopPage.module.css";
 
 export default function TopPage() {
@@ -34,11 +35,7 @@ export default function TopPage() {
   };
 
   if (authState.status === "loading") {
-    return (
-      <div className={styles.loadingPage}>
-        <p className={styles.loadingText}>読み込み中...</p>
-      </div>
-    );
+    return <LoadingPage />;
   }
 
   if (authState.status === "authenticated") {

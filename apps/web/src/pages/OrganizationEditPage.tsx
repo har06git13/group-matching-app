@@ -5,6 +5,7 @@ import { signOut } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
+import LoadingPage from "../components/LoadingPage";
 import styles from "./OrganizationEditPage.module.css";
 
 export default function OrganizationEditPage() {
@@ -65,11 +66,7 @@ export default function OrganizationEditPage() {
   };
 
   if (authState.status === "loading" || isLoading) {
-    return (
-      <div className={styles.loadingPage}>
-        <p className={styles.loadingText}>読み込み中...</p>
-      </div>
-    );
+    return <LoadingPage />;
   }
 
   if (fetchError) {

@@ -6,6 +6,7 @@ import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import type { Event, EventParticipantWithUser } from "@mouju/shared";
+import LoadingPage from "../components/LoadingPage";
 import styles from "./AdminEventParticipantsPage.module.css";
 
 const PARTICIPANT_STATUS_LABELS: Record<string, string> = {
@@ -52,11 +53,7 @@ export default function AdminEventParticipantsPage() {
   };
 
   if (authState.status === "loading" || isLoading) {
-    return (
-      <div className={styles.loadingPage}>
-        <p className={styles.loadingText}>読み込み中...</p>
-      </div>
-    );
+    return <LoadingPage />;
   }
 
   if (error) {

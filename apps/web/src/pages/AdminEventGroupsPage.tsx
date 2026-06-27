@@ -6,6 +6,7 @@ import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import type { GroupResult, Event } from "@mouju/shared";
+import LoadingPage from "../components/LoadingPage";
 import styles from "./AdminEventGroupsPage.module.css";
 
 const STATUS_LABELS: Record<string, string> = {
@@ -32,6 +33,7 @@ export default function AdminEventGroupsPage() {
 
   const [event, setEvent] = useState<Event | null>(null);
   const [groupResults, setGroupResults] = useState<GroupResult[]>([]);
+  const [participantMap, setParticipantMap] = useState<Map<string, { memberNumber: string; name: string }>>(new Map());
   const [isLoading, setIsLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isActioning, setIsActioning] = useState(false);
@@ -44,9 +46,20 @@ export default function AdminEventGroupsPage() {
   const fetchData = async () => {
     if (!eventId) return;
     try {
-      const { groupResults: results, event: ev } = await apiClient.getAdminGroups(eventId);
+      const [{ groupResults: results, event: ev }, parts] = await Promise.all([
+        apiClient.getAdminGroups(eventId),
+        apiClient.getEventParticipants(eventId),
+      ]);
       setGroupResults(results);
       setEvent(ev);
+      setParticipantMap(
+        new Map(
+          parts.map((p) => [
+            p.uid,
+            { memberNumber: p.memberNumber, name: p.userNickname ?? p.userDisplayName },
+          ]),
+        ),
+      );
     } catch (err) {
       if (err instanceof Error && err.message.includes("403")) {
         setError("このイベントの管理権限がありません");
@@ -147,11 +160,7 @@ export default function AdminEventGroupsPage() {
   };
 
   if (authState.status === "loading" || isLoading) {
-    return (
-      <div className={styles.loadingPage}>
-        <p className={styles.loadingText}>読み込み中...</p>
-      </div>
-    );
+    return <LoadingPage />;
   }
 
   if (error) {
@@ -256,7 +265,17 @@ export default function AdminEventGroupsPage() {
             {isGenerating ? "生成中..." : latestDraft ? "グループ案を再生成する" : "グループ案を生成する"}
           </button>
 
-          {generateError && <p className={styles.generateError}>{generateError}</p>}
+          {isGenerating && (
+            <p className={styles.aiWaitNote}>
+              AIがグループを考えています。30秒〜1分程度かかる場合があります。しばらくお待ちください。
+            </p>
+          )}
+          {generateError && (
+            <>
+              <p className={styles.generateError}>{generateError}</p>
+              <p className={styles.retryHint}>上のボタンから再度お試しください。</p>
+            </>
+          )}
           {generateSuccess && <p className={styles.generateSuccess}>{generateSuccess}</p>}
 
           <p className={styles.generateNote}>
@@ -306,13 +325,16 @@ export default function AdminEventGroupsPage() {
                   </div>
 
                   <div className={styles.groupSection}>
-                    <p className={styles.groupSectionLabel}>メンバー</p>
+                    <p className={styles.groupSectionLabel}>メンバー（{group.members.length}人）</p>
                     <div className={styles.memberList}>
-                      {group.members.map((uid) => (
-                        <span key={uid} className={styles.memberTag}>
-                          {uid.slice(0, 8)}...
-                        </span>
-                      ))}
+                      {group.members.map((uid) => {
+                        const info = participantMap.get(uid);
+                        return (
+                          <span key={uid} className={styles.memberTag}>
+                            {info ? `${info.memberNumber} ${info.name}` : uid.slice(0, 8) + "…"}
+                          </span>
+                        );
+                      })}
                     </div>
                   </div>
 

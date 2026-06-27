@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
+import LoadingPage from "../components/LoadingPage";
 import styles from "./ParticipantResultPage.module.css";
 
 type ResultData = {
@@ -48,11 +49,7 @@ export default function ParticipantResultPage() {
   }, [authState.status, eventId]);
 
   if (authState.status === "loading" || isLoading) {
-    return (
-      <div className={styles.loadingPage}>
-        <p className={styles.loadingText}>読み込み中...</p>
-      </div>
-    );
+    return <LoadingPage />;
   }
 
   if (error) {

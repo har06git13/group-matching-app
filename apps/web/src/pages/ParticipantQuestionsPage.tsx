@@ -6,6 +6,7 @@ import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import type { EventQuestion } from "@mouju/shared";
+import LoadingPage from "../components/LoadingPage";
 import styles from "./ParticipantQuestionsPage.module.css";
 
 type AnswerMap = Record<string, string | string[]>;
@@ -114,11 +115,7 @@ export default function ParticipantQuestionsPage() {
   };
 
   if (authState.status === "loading" || isLoading) {
-    return (
-      <div className={styles.loadingPage}>
-        <p className={styles.loadingText}>読み込み中...</p>
-      </div>
-    );
+    return <LoadingPage />;
   }
 
   if (pageError) {

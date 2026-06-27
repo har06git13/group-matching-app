@@ -34,9 +34,12 @@ export default function AdminEventGroupsPage() {
   const [groupResults, setGroupResults] = useState<GroupResult[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isActioning, setIsActioning] = useState(false);
   const [error, setError] = useState("");
   const [generateError, setGenerateError] = useState("");
   const [generateSuccess, setGenerateSuccess] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [actionSuccess, setActionSuccess] = useState("");
 
   const fetchData = async () => {
     if (!eventId) return;
@@ -65,6 +68,60 @@ export default function AdminEventGroupsPage() {
   const handleLogout = async () => {
     await signOut(auth);
     navigate("/");
+  };
+
+  const handleConfirm = async (groupResultId: string) => {
+    if (!eventId || !event) return;
+    setIsActioning(true);
+    setActionError("");
+    setActionSuccess("");
+    try {
+      await apiClient.confirmGroup(eventId, groupResultId);
+      setActionSuccess("グループ案を確定しました");
+      const { groupResults: results, event: ev } = await apiClient.getAdminGroups(eventId);
+      setGroupResults(results);
+      setEvent(ev);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "確定に失敗しました");
+    } finally {
+      setIsActioning(false);
+    }
+  };
+
+  const handlePublish = async (groupResultId: string) => {
+    if (!eventId || !event) return;
+    setIsActioning(true);
+    setActionError("");
+    setActionSuccess("");
+    try {
+      await apiClient.publishGroup(eventId, groupResultId);
+      setActionSuccess("グループ結果を公開しました");
+      const { groupResults: results, event: ev } = await apiClient.getAdminGroups(eventId);
+      setGroupResults(results);
+      setEvent(ev);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "公開に失敗しました");
+    } finally {
+      setIsActioning(false);
+    }
+  };
+
+  const handleUnpublish = async (groupResultId: string) => {
+    if (!eventId || !event) return;
+    setIsActioning(true);
+    setActionError("");
+    setActionSuccess("");
+    try {
+      await apiClient.unpublishGroup(eventId, groupResultId);
+      setActionSuccess("公開を取り消しました");
+      const { groupResults: results, event: ev } = await apiClient.getAdminGroups(eventId);
+      setGroupResults(results);
+      setEvent(ev);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "公開取り消しに失敗しました");
+    } finally {
+      setIsActioning(false);
+    }
   };
 
   const handleGenerate = async () => {
@@ -126,10 +183,11 @@ export default function AdminEventGroupsPage() {
   const remainingGenerations = event.maxGenerationCount - event.currentGenerationCount;
   const canGenerate = event.status !== "published" && remainingGenerations > 0;
 
-  // ドラフト以外の結果（確定・公開中・破棄済みを含まないドラフト）を最新のものを優先表示
   const draftResults = groupResults.filter((r) => r.status === "draft");
   const latestDraft = draftResults.length > 0 ? draftResults[draftResults.length - 1] : null;
-  const pastResults = groupResults.filter((r) => r.status !== "draft");
+  const confirmedResult = groupResults.find((r) => r.status === "confirmed");
+  const publishedResult = groupResults.find((r) => r.status === "published");
+  const pastResults = groupResults.filter((r) => r.status !== "draft" && r.status !== "confirmed" && r.status !== "published");
 
   return (
     <div className={styles.page}>
@@ -301,9 +359,150 @@ export default function AdminEventGroupsPage() {
               ))}
             </div>
 
-            <div className={styles.actionHint}>
-              <p className={styles.actionHintText}>
-                グループ案を確認したら、Phase 7（確定・公開）へ進んでください。
+            <div className={styles.actionArea}>
+              {actionError && <p className={styles.actionError}>{actionError}</p>}
+              {actionSuccess && <p className={styles.actionSuccess}>{actionSuccess}</p>}
+              <div className={styles.actionButtons}>
+                <button
+                  className={styles.confirmButton}
+                  onClick={() => handleConfirm(latestDraft.groupResultId)}
+                  disabled={isActioning}
+                >
+                  {isActioning ? "処理中..." : "このグループ案を確定する"}
+                </button>
+              </div>
+              <p className={styles.actionNote}>
+                確定後に公開ボタンが表示されます。公開すると参加者が結果を確認できます。
+              </p>
+            </div>
+          </section>
+        )}
+
+        {/* 確定済みグループ案（公開前） */}
+        {confirmedResult && (
+          <section className={styles.section}>
+            <div className={styles.sectionHeader}>
+              <h2 className={styles.sectionTitle}>
+                確定済みのグループ案（第{confirmedResult.generationNo}案）
+              </h2>
+              <span className={styles.confirmedBadge}>
+                {GROUP_RESULT_STATUS_LABELS[confirmedResult.status]}
+              </span>
+            </div>
+
+            {confirmedResult.overallComment && (
+              <div className={styles.commentCard}>
+                <p className={styles.commentLabel}>AIからのコメント</p>
+                <p className={styles.commentText}>{confirmedResult.overallComment}</p>
+              </div>
+            )}
+
+            <div className={styles.groupsGrid}>
+              {confirmedResult.groups.map((group) => (
+                <div key={group.groupId} className={styles.groupCard}>
+                  <div className={styles.groupCardHeader}>
+                    <h3 className={styles.groupName}>{group.groupName}</h3>
+                    <span className={styles.groupMemberCount}>{group.members.length}人</span>
+                  </div>
+                  {group.participantSummary && (
+                    <div className={styles.groupSection}>
+                      <p className={styles.groupSectionLabel}>参加者向け紹介</p>
+                      <p className={styles.groupSectionText}>{group.participantSummary}</p>
+                    </div>
+                  )}
+                  {group.conversationStarters.length > 0 && (
+                    <div className={styles.groupSection}>
+                      <p className={styles.groupSectionLabel}>会話のきっかけ</p>
+                      <ul className={styles.startersList}>
+                        {group.conversationStarters.map((s, i) => (
+                          <li key={i} className={styles.starterItem}>{s}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className={styles.actionArea}>
+              {actionError && <p className={styles.actionError}>{actionError}</p>}
+              {actionSuccess && <p className={styles.actionSuccess}>{actionSuccess}</p>}
+              <div className={styles.actionButtons}>
+                <button
+                  className={styles.publishButton}
+                  onClick={() => handlePublish(confirmedResult.groupResultId)}
+                  disabled={isActioning}
+                >
+                  {isActioning ? "処理中..." : "参加者に結果を公開する"}
+                </button>
+              </div>
+              <p className={styles.actionNote}>
+                公開すると参加者が自分のグループと会話のきっかけを確認できます。公開後も取り消しができます。
+              </p>
+            </div>
+          </section>
+        )}
+
+        {/* 公開中グループ案 */}
+        {publishedResult && (
+          <section className={styles.section}>
+            <div className={styles.sectionHeader}>
+              <h2 className={styles.sectionTitle}>
+                公開中のグループ結果（第{publishedResult.generationNo}案）
+              </h2>
+              <span className={styles.publishedBadge}>
+                {GROUP_RESULT_STATUS_LABELS[publishedResult.status]}
+              </span>
+            </div>
+
+            {publishedResult.overallComment && (
+              <div className={styles.commentCard}>
+                <p className={styles.commentLabel}>AIからのコメント</p>
+                <p className={styles.commentText}>{publishedResult.overallComment}</p>
+              </div>
+            )}
+
+            <div className={styles.groupsGrid}>
+              {publishedResult.groups.map((group) => (
+                <div key={group.groupId} className={styles.groupCard}>
+                  <div className={styles.groupCardHeader}>
+                    <h3 className={styles.groupName}>{group.groupName}</h3>
+                    <span className={styles.groupMemberCount}>{group.members.length}人</span>
+                  </div>
+                  {group.participantSummary && (
+                    <div className={styles.groupSection}>
+                      <p className={styles.groupSectionLabel}>参加者向け紹介</p>
+                      <p className={styles.groupSectionText}>{group.participantSummary}</p>
+                    </div>
+                  )}
+                  {group.conversationStarters.length > 0 && (
+                    <div className={styles.groupSection}>
+                      <p className={styles.groupSectionLabel}>会話のきっかけ</p>
+                      <ul className={styles.startersList}>
+                        {group.conversationStarters.map((s, i) => (
+                          <li key={i} className={styles.starterItem}>{s}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className={styles.actionArea}>
+              {actionError && <p className={styles.actionError}>{actionError}</p>}
+              {actionSuccess && <p className={styles.actionSuccess}>{actionSuccess}</p>}
+              <div className={styles.actionButtons}>
+                <button
+                  className={styles.unpublishButton}
+                  onClick={() => handleUnpublish(publishedResult.groupResultId)}
+                  disabled={isActioning}
+                >
+                  {isActioning ? "処理中..." : "公開を取り消す"}
+                </button>
+              </div>
+              <p className={styles.actionNote}>
+                公開を取り消すと参加者画面で結果が非表示になります。再生成して別の案を公開することもできます。
               </p>
             </div>
           </section>
@@ -318,12 +517,12 @@ export default function AdminEventGroupsPage() {
           </div>
         )}
 
-        {/* 過去の結果（破棄済みを除く） */}
-        {pastResults.filter((r) => r.status !== "discarded").length > 0 && (
+        {/* 破棄済み案の履歴 */}
+        {pastResults.filter((r) => r.status === "discarded").length > 0 && (
           <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>過去のグループ案</h2>
+            <h2 className={styles.sectionTitle}>過去のグループ案（破棄済み）</h2>
             {pastResults
-              .filter((r) => r.status !== "discarded")
+              .filter((r) => r.status === "discarded")
               .map((result) => (
                 <div key={result.groupResultId} className={styles.pastResultCard}>
                   <div className={styles.pastResultHeader}>

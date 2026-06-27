@@ -92,3 +92,43 @@ export async function getNextGenerationNo(eventId: string): Promise<number> {
   if (results.length === 0) return 1;
   return Math.max(...results.map((r) => r.generationNo)) + 1;
 }
+
+export async function confirmGroupResult(groupResultId: string): Promise<GroupResult> {
+  const ref = firestore.collection("groupResults").doc(groupResultId);
+  await ref.update({
+    status: "confirmed" as GroupResultStatus,
+    confirmedAt: FieldValue.serverTimestamp(),
+  });
+  const snap = await ref.get();
+  return toGroupResult(snap.data() as GroupResultDoc);
+}
+
+export async function publishGroupResult(groupResultId: string): Promise<GroupResult> {
+  const ref = firestore.collection("groupResults").doc(groupResultId);
+  await ref.update({
+    status: "published" as GroupResultStatus,
+    publishedAt: FieldValue.serverTimestamp(),
+  });
+  const snap = await ref.get();
+  return toGroupResult(snap.data() as GroupResultDoc);
+}
+
+export async function unpublishGroupResult(groupResultId: string): Promise<GroupResult> {
+  const ref = firestore.collection("groupResults").doc(groupResultId);
+  await ref.update({
+    status: "confirmed" as GroupResultStatus,
+    publishedAt: FieldValue.delete(),
+  });
+  const snap = await ref.get();
+  return toGroupResult(snap.data() as GroupResultDoc);
+}
+
+export async function getPublishedGroupResult(eventId: string): Promise<GroupResult | null> {
+  const snaps = await firestore
+    .collection("groupResults")
+    .where("eventId", "==", eventId)
+    .where("status", "==", "published")
+    .get();
+  if (snaps.empty || !snaps.docs[0]) return null;
+  return toGroupResult(snaps.docs[0].data() as GroupResultDoc);
+}

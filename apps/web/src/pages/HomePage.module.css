@@ -312,6 +312,24 @@
   background: #5961D8;
 }
 
+.resultButton {
+  display: block;
+  margin-top: 8px;
+  padding: 10px 16px;
+  background: #ECEBFF;
+  color: #5961D8;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 8px;
+  text-align: center;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+
+.resultButton:hover {
+  background: #DDD9FF;
+}
+
 .linksSection {
   display: flex;
   flex-direction: column;

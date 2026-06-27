@@ -1,0 +1,207 @@
+.page {
+  min-height: 100vh;
+  background-color: #FBFAFD;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  background: #FFFFFF;
+  border-bottom: 1px solid #E8E6F0;
+}
+
+.logo {
+  font-size: 15px;
+  font-weight: 700;
+  color: #5961D8;
+  text-decoration: none;
+}
+
+.main {
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 32px 16px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.eventTitle {
+  font-size: 13px;
+  color: #98A1B2;
+  margin: 0;
+  text-align: center;
+}
+
+/* ヒーローカード */
+.heroCard {
+  background: linear-gradient(135deg, #ECEBFF 0%, #F4F2F8 100%);
+  border-radius: 20px;
+  padding: 32px 24px;
+  text-align: center;
+  box-shadow: 0 6px 18px rgba(26, 32, 44, 0.08), 0 2px 6px rgba(26, 32, 44, 0.04);
+}
+
+.heroLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: #7C83FD;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0 0 12px;
+}
+
+.groupName {
+  font-size: 28px;
+  font-weight: 700;
+  color: #283142;
+  margin: 0 0 20px;
+  line-height: 1.3;
+}
+
+.memberBadges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.memberBadge {
+  font-size: 13px;
+  font-weight: 500;
+  color: #5961D8;
+  background: #FFFFFF;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid #D9D5F2;
+}
+
+.myMemberBadge {
+  font-size: 13px;
+  font-weight: 700;
+  color: #FFFFFF;
+  background: #7C83FD;
+  padding: 6px 14px;
+  border-radius: 999px;
+}
+
+/* サマリーカード */
+.summaryCard {
+  background: #FFFFFF;
+  border-radius: 16px;
+  padding: 20px 20px;
+  box-shadow: 0 2px 8px rgba(108, 99, 183, 0.07);
+}
+
+.cardLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: #98A1B2;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  margin: 0 0 10px;
+}
+
+.summaryText {
+  font-size: 15px;
+  color: #283142;
+  line-height: 1.75;
+  margin: 0;
+}
+
+/* 会話きっかけカード */
+.startersCard {
+  background: #FFFFFF;
+  border-radius: 16px;
+  padding: 20px 20px;
+  box-shadow: 0 2px 8px rgba(108, 99, 183, 0.07);
+}
+
+.startersList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.starterItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 15px;
+  color: #283142;
+  line-height: 1.6;
+}
+
+.starterBullet {
+  flex-shrink: 0;
+  font-size: 16px;
+  margin-top: 1px;
+}
+
+/* 未公開カード */
+.notReadyCard {
+  background: #FFFFFF;
+  border-radius: 20px;
+  padding: 48px 32px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(108, 99, 183, 0.08);
+  max-width: 400px;
+  margin: 48px auto 0;
+}
+
+.notReadyIcon {
+  font-size: 40px;
+  margin-bottom: 16px;
+}
+
+.notReadyTitle {
+  font-size: 20px;
+  font-weight: 700;
+  color: #283142;
+  margin: 0 0 12px;
+}
+
+.notReadyDesc {
+  font-size: 14px;
+  color: #6B7285;
+  line-height: 1.7;
+  margin: 0 0 24px;
+}
+
+.footer {
+  text-align: center;
+  margin-top: 8px;
+}
+
+.backLink {
+  display: inline-block;
+  font-size: 14px;
+  color: #7C83FD;
+  text-decoration: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  transition: background-color 0.15s;
+}
+
+.backLink:hover {
+  background: #ECEBFF;
+}
+
+/* ローディング */
+.loadingPage {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #FBFAFD;
+}
+
+.loadingText {
+  font-size: 16px;
+  color: #6B7285;
+}

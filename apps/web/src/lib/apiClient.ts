@@ -233,4 +233,26 @@ export const apiClient = {
       groupResults: import("@mouju/shared").GroupResult[];
       event: import("@mouju/shared").Event;
     }>(`/api/admin/events/${eventId}/groups`),
+
+  confirmGroup: (eventId: string, groupResultId: string) =>
+    request<{
+      groupResult: import("@mouju/shared").GroupResult;
+    }>(`/api/admin/events/${eventId}/groups/${groupResultId}/confirm`, { method: "POST" }),
+
+  publishGroup: (eventId: string, groupResultId: string) =>
+    request<{
+      groupResult: import("@mouju/shared").GroupResult;
+    }>(`/api/admin/events/${eventId}/groups/${groupResultId}/publish`, { method: "POST" }),
+
+  unpublishGroup: (eventId: string, groupResultId: string) =>
+    request<{
+      groupResult: import("@mouju/shared").GroupResult;
+    }>(`/api/admin/events/${eventId}/groups/${groupResultId}/unpublish`, { method: "POST" }),
+
+  getParticipantResult: (eventId: string) =>
+    request<{
+      group: Omit<import("@mouju/shared").GeneratedGroup, "adminReason" | "adminNotes">;
+      memberDisplays: Array<{ memberNumber: string; isMe: boolean }>;
+      eventTitle: string;
+    }>(`/api/participant/events/${eventId}/result`),
 };

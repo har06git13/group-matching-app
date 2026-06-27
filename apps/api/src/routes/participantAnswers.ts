@@ -2,7 +2,7 @@ import { Router } from "express";
 
 import { requireAuth } from "../middleware/auth.js";
 import { findEventById } from "../repositories/eventRepository.js";
-import { findEventParticipant } from "../repositories/eventParticipantRepository.js";
+import { findEventParticipant, findEventParticipants } from "../repositories/eventParticipantRepository.js";
 import { getEventQuestions, saveAiExecutionLog } from "../repositories/eventSetupRepository.js";
 import {
   getParticipantAnswer,
@@ -10,6 +10,7 @@ import {
   updateParticipantStatusToAnswered,
   saveAnalyzedAnswer,
 } from "../repositories/participantAnswerRepository.js";
+import { getPublishedGroupResult } from "../repositories/groupResultRepository.js";
 import { runAnswerAnalysisAgent } from "../agents/answerAnalysisAgent.js";
 import { MODEL_NAME } from "../lib/aiClient.js";
 
@@ -183,6 +184,74 @@ router.put(
     } catch (error) {
       console.error("PUT /api/participant/events/:eventId/answers/me failed:", error);
       res.status(500).json({ error: "回答の保存に失敗しました" });
+    }
+  },
+);
+
+// 参加者向け結果取得
+router.get(
+  "/api/participant/events/:eventId/result",
+  requireAuth,
+  async (req, res): Promise<void> => {
+    const { uid } = req.user!;
+    const eventId = String(req.params.eventId);
+
+    try {
+      const event = await findEventById(eventId);
+      if (!event) {
+        res.status(404).json({ error: "イベントが見つかりませんでした" });
+        return;
+      }
+
+      const participant = await findEventParticipant(eventId, uid);
+      if (!participant) {
+        res.status(403).json({ error: "このイベントに参加していません" });
+        return;
+      }
+      if (participant.status === "withdrawn") {
+        res.status(403).json({ error: "参加を取り消しています" });
+        return;
+      }
+
+      if (event.status !== "published") {
+        res.status(404).json({ error: "結果はまだ公開されていません" });
+        return;
+      }
+
+      const groupResult = await getPublishedGroupResult(eventId);
+      if (!groupResult) {
+        res.status(404).json({ error: "公開されたグループ結果が見つかりませんでした" });
+        return;
+      }
+
+      // 自分が属するグループを検索
+      const myGroup = groupResult.groups.find((g) => g.members.includes(uid));
+      if (!myGroup) {
+        res.status(404).json({ error: "グループに割り当てられていません" });
+        return;
+      }
+
+      // 管理者向け情報（adminReason, adminNotes）を除いて参加者向けデータを返す
+      const { adminReason: _adminReason, adminNotes: _adminNotes, ...safeGroup } = myGroup;
+
+      // グループメンバーの表示情報を取得（memberNumberのみ公開）
+      const allParticipants = await findEventParticipants(eventId);
+      const memberDisplays = myGroup.members.map((memberUid) => {
+        const memberParticipant = allParticipants.find((p) => p.uid === memberUid);
+        return {
+          memberNumber: memberParticipant?.memberNumber ?? "???",
+          isMe: memberUid === uid,
+        };
+      });
+
+      res.json({
+        group: safeGroup,
+        memberDisplays,
+        eventTitle: event.title,
+      });
+    } catch (error) {
+      console.error("GET /api/participant/events/:eventId/result failed:", error);
+      res.status(500).json({ error: "結果の取得に失敗しました" });
     }
   },
 );

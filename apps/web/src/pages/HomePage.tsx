@@ -196,6 +196,14 @@ export default function HomePage() {
                         {ev.myStatus === "answered" ? "回答を確認・変更する" : "質問に回答する"}
                       </Link>
                     )}
+                    {ev.status === "published" && (
+                      <Link
+                        to={`/participant/events/${ev.eventId}/result`}
+                        className={styles.resultButton}
+                      >
+                        グループ結果を確認する
+                      </Link>
+                    )}
                   </div>
                 );
               })}

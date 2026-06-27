@@ -13,8 +13,12 @@ import {
 import {
   saveGroupResult,
   getGroupResults,
+  getGroupResultById,
   discardDraftGroupResults,
   getNextGenerationNo,
+  confirmGroupResult,
+  publishGroupResult,
+  unpublishGroupResult,
 } from "../repositories/groupResultRepository.js";
 import { runGroupingAgent } from "../agents/groupingAgent.js";
 import { runAnswerAnalysisAgent } from "../agents/answerAnalysisAgent.js";
@@ -281,6 +285,129 @@ router.get(
     } catch (error) {
       console.error("GET /api/admin/events/:eventId/groups failed:", error);
       res.status(500).json({ error: "グループ案の取得に失敗しました" });
+    }
+  },
+);
+
+// グループ案確定
+router.post(
+  "/api/admin/events/:eventId/groups/:groupResultId/confirm",
+  requireAuth,
+  async (req, res): Promise<void> => {
+    const { uid } = req.user!;
+    const eventId = String(req.params.eventId);
+    const groupResultId = String(req.params.groupResultId);
+
+    try {
+      const { allowed, errorMessage, event } = await checkGroupPermission(eventId, uid, true);
+      if (!allowed || !event) {
+        res.status(event === undefined ? 404 : 403).json({ error: errorMessage });
+        return;
+      }
+
+      const groupResult = await getGroupResultById(groupResultId);
+      if (!groupResult) {
+        res.status(404).json({ error: "グループ案が見つかりませんでした" });
+        return;
+      }
+      if (groupResult.eventId !== eventId) {
+        res.status(400).json({ error: "グループ案がこのイベントに属していません" });
+        return;
+      }
+      if (groupResult.status !== "draft") {
+        res.status(400).json({ error: "確定できるのは「案（未確定）」状態のグループ案のみです" });
+        return;
+      }
+
+      const confirmed = await confirmGroupResult(groupResultId);
+      await updateEventStatus(eventId, "confirmed");
+
+      res.json({ groupResult: confirmed });
+    } catch (error) {
+      console.error("POST /api/admin/events/:eventId/groups/:groupResultId/confirm failed:", error);
+      res.status(500).json({ error: "グループ案の確定に失敗しました" });
+    }
+  },
+);
+
+// グループ公開
+router.post(
+  "/api/admin/events/:eventId/groups/:groupResultId/publish",
+  requireAuth,
+  async (req, res): Promise<void> => {
+    const { uid } = req.user!;
+    const eventId = String(req.params.eventId);
+    const groupResultId = String(req.params.groupResultId);
+
+    try {
+      const { allowed, errorMessage, event } = await checkGroupPermission(eventId, uid, true);
+      if (!allowed || !event) {
+        res.status(event === undefined ? 404 : 403).json({ error: errorMessage });
+        return;
+      }
+
+      const groupResult = await getGroupResultById(groupResultId);
+      if (!groupResult) {
+        res.status(404).json({ error: "グループ案が見つかりませんでした" });
+        return;
+      }
+      if (groupResult.eventId !== eventId) {
+        res.status(400).json({ error: "グループ案がこのイベントに属していません" });
+        return;
+      }
+      if (groupResult.status !== "confirmed") {
+        res.status(400).json({ error: "公開できるのは「確定済み」状態のグループ案のみです" });
+        return;
+      }
+
+      const published = await publishGroupResult(groupResultId);
+      await updateEventStatus(eventId, "published");
+
+      res.json({ groupResult: published });
+    } catch (error) {
+      console.error("POST /api/admin/events/:eventId/groups/:groupResultId/publish failed:", error);
+      res.status(500).json({ error: "グループ結果の公開に失敗しました" });
+    }
+  },
+);
+
+// 公開取り消し
+router.post(
+  "/api/admin/events/:eventId/groups/:groupResultId/unpublish",
+  requireAuth,
+  async (req, res): Promise<void> => {
+    const { uid } = req.user!;
+    const eventId = String(req.params.eventId);
+    const groupResultId = String(req.params.groupResultId);
+
+    try {
+      const { allowed, errorMessage, event } = await checkGroupPermission(eventId, uid, true);
+      if (!allowed || !event) {
+        res.status(event === undefined ? 404 : 403).json({ error: errorMessage });
+        return;
+      }
+
+      const groupResult = await getGroupResultById(groupResultId);
+      if (!groupResult) {
+        res.status(404).json({ error: "グループ案が見つかりませんでした" });
+        return;
+      }
+      if (groupResult.eventId !== eventId) {
+        res.status(400).json({ error: "グループ案がこのイベントに属していません" });
+        return;
+      }
+      if (groupResult.status !== "published") {
+        res.status(400).json({ error: "公開取り消しできるのは「公開中」状態のグループ案のみです" });
+        return;
+      }
+
+      const unpublished = await unpublishGroupResult(groupResultId);
+      await updateEventStatus(eventId, "confirmed");
+
+      res.json({ groupResult: unpublished });
+    } catch (error) {
+      console.error("POST /api/admin/events/:eventId/groups/:groupResultId/unpublish failed:", error);
+      res.status(500).json({ error: "公開取り消しに失敗しました" });
     }
   },
 );

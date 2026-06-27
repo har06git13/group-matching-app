@@ -294,6 +294,24 @@
   cursor: not-allowed;
 }
 
+.answerButton {
+  display: block;
+  margin-top: 12px;
+  padding: 10px 16px;
+  background: #7C83FD;
+  color: #FFFFFF;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+
+.answerButton:hover {
+  background: #5961D8;
+}
+
 .linksSection {
   display: flex;
   flex-direction: column;

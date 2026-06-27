@@ -202,4 +202,23 @@ export const apiClient = {
       criteria: import("@mouju/shared").GroupingCriteria[];
       eventStatus: string;
     }>(`/api/admin/events/${eventId}/setup/approve`, { method: "POST" }),
+
+  // Participant answers
+  getParticipantQuestions: (eventId: string) =>
+    request<{
+      questions: import("@mouju/shared").EventQuestion[];
+    }>(`/api/participant/events/${eventId}/questions`),
+
+  getMyAnswers: (eventId: string) =>
+    request<{
+      answer: import("@mouju/shared").ParticipantAnswer | null;
+    }>(`/api/participant/events/${eventId}/answers/me`),
+
+  saveMyAnswers: (eventId: string, answers: Record<string, string | string[]>) =>
+    request<{
+      answer: import("@mouju/shared").ParticipantAnswer;
+    }>(`/api/participant/events/${eventId}/answers/me`, {
+      method: "PUT",
+      body: JSON.stringify({ answers }),
+    }),
 };

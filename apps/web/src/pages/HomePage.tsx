@@ -164,28 +164,41 @@ export default function HomePage() {
           <section className={styles.myEventsSection}>
             <h2 className={styles.sectionTitle}>参加中のイベント</h2>
             <div className={styles.myEventList}>
-              {activeEvents.map((ev) => (
-                <div key={ev.eventId} className={styles.myEventCard}>
-                  <div className={styles.myEventCardMain}>
-                    <div className={styles.myEventInfo}>
-                      <span className={styles.myEventTitle}>{ev.title}</span>
-                      <span
-                        className={`${styles.myEventBadge} ${styles[`myStatus_${ev.myStatus}`] ?? ""}`}
+              {activeEvents.map((ev) => {
+                const canAnswer =
+                  ev.myStatus !== "withdrawn" &&
+                  ["collecting_answers", "ready_to_generate", "group_generated", "confirmed", "published"].includes(ev.status);
+                return (
+                  <div key={ev.eventId} className={styles.myEventCard}>
+                    <div className={styles.myEventCardMain}>
+                      <div className={styles.myEventInfo}>
+                        <span className={styles.myEventTitle}>{ev.title}</span>
+                        <span
+                          className={`${styles.myEventBadge} ${styles[`myStatus_${ev.myStatus}`] ?? ""}`}
+                        >
+                          {MY_EVENT_STATUS_LABELS[ev.myStatus] ?? ev.myStatus}
+                        </span>
+                      </div>
+                      <button
+                        className={styles.withdrawButton}
+                        onClick={() => handleWithdraw(ev.eventId)}
+                        disabled={actioningEventId === ev.eventId}
                       >
-                        {MY_EVENT_STATUS_LABELS[ev.myStatus] ?? ev.myStatus}
-                      </span>
+                        {actioningEventId === ev.eventId ? "..." : "参加取り消し"}
+                      </button>
                     </div>
-                    <button
-                      className={styles.withdrawButton}
-                      onClick={() => handleWithdraw(ev.eventId)}
-                      disabled={actioningEventId === ev.eventId}
-                    >
-                      {actioningEventId === ev.eventId ? "..." : "参加取り消し"}
-                    </button>
+                    <p className={styles.myEventId}>{ev.eventId}</p>
+                    {canAnswer && (
+                      <Link
+                        to={`/participant/events/${ev.eventId}/questions`}
+                        className={styles.answerButton}
+                      >
+                        {ev.myStatus === "answered" ? "回答を確認・変更する" : "質問に回答する"}
+                      </Link>
+                    )}
                   </div>
-                  <p className={styles.myEventId}>{ev.eventId}</p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
         )}

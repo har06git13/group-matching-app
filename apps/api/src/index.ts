@@ -13,6 +13,7 @@ import { eventsRouter } from "./routes/events.js";
 import { adminSetupRouter } from "./routes/adminSetup.js";
 import { participantAnswersRouter } from "./routes/participantAnswers.js";
 import { adminGroupsRouter } from "./routes/adminGroups.js";
+import { demoRouter } from "./routes/demo.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 8080);
@@ -35,6 +36,7 @@ app.use(adminSetupRouter);
 app.use(eventsRouter);
 app.use(participantAnswersRouter);
 app.use(adminGroupsRouter);
+app.use(demoRouter);
 
 // React静的ファイル配信（本番環境）
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

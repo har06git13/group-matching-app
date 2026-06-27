@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { signOut } from "firebase/auth";
+import { signOut, signInWithCustomToken } from "firebase/auth";
 
 import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
@@ -9,6 +9,109 @@ import type { Event, OrganizationRole } from "@mouju/shared";
 import styles from "./AdminEventDetailPage.module.css";
 
 type EventWithRole = Event & { myRole: OrganizationRole };
+
+type DemoUser = { uid: string; email: string; nickname: string };
+
+function DemoSeedPanel({ eventId }: { eventId: string }) {
+  const navigate = useNavigate();
+  const [count, setCount] = useState(3);
+  const [isSeeding, setIsSeeding] = useState(false);
+  const [seedError, setSeedError] = useState("");
+  const [seededUsers, setSeededUsers] = useState<DemoUser[]>([]);
+  const [loginLoadingUid, setLoginLoadingUid] = useState<string | null>(null);
+
+  const handleSeed = async () => {
+    setIsSeeding(true);
+    setSeedError("");
+    try {
+      const res = await fetch("/api/demo/seed", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ eventId, count }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error((body as { error?: string }).error ?? `HTTP ${res.status}`);
+      }
+      setSeededUsers(body as DemoUser[]);
+    } catch (err) {
+      setSeedError(err instanceof Error ? err.message : "エラーが発生しました");
+    } finally {
+      setIsSeeding(false);
+    }
+  };
+
+  const handleLoginAs = async (uid: string) => {
+    setLoginLoadingUid(uid);
+    setSeedError("");
+    try {
+      const res = await fetch("/api/demo/login-as", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uid }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error((body as { error?: string }).error ?? `HTTP ${res.status}`);
+      }
+      const { customToken } = body as { customToken: string };
+      await signInWithCustomToken(auth, customToken);
+      navigate("/home");
+    } catch (err) {
+      setSeedError(err instanceof Error ? err.message : "ログインに失敗しました");
+    } finally {
+      setLoginLoadingUid(null);
+    }
+  };
+
+  return (
+    <section className={styles.demoPanel}>
+      <p className={styles.demoPanelBadge}>デモ専用</p>
+      <h2 className={styles.demoPanelTitle}>デモ用参加者を追加</h2>
+      <p className={styles.demoPanelDesc}>
+        ダミー参加者データを生成し、そのユーザーとしてログインできます。
+      </p>
+      <div className={styles.demoInputRow}>
+        <label className={styles.demoLabel}>
+          人数
+          <input
+            type="number"
+            min={1}
+            max={20}
+            value={count}
+            onChange={(e) => setCount(Math.max(1, Math.min(20, Number(e.target.value))))}
+            className={styles.demoNumberInput}
+          />
+        </label>
+        <button
+          className={styles.demoSeedButton}
+          onClick={handleSeed}
+          disabled={isSeeding}
+        >
+          {isSeeding ? "生成中..." : "シード実行"}
+        </button>
+      </div>
+      {seedError && <p className={styles.demoError}>{seedError}</p>}
+      {seededUsers.length > 0 && (
+        <div className={styles.demoUserList}>
+          <p className={styles.demoUserListTitle}>生成されたユーザー</p>
+          {seededUsers.map((user) => (
+            <div key={user.uid} className={styles.demoUserRow}>
+              <span className={styles.demoUserEmail}>{user.email}</span>
+              <button
+                className={styles.demoLoginButton}
+                onClick={() => handleLoginAs(user.uid)}
+                disabled={loginLoadingUid !== null}
+              >
+                {loginLoadingUid === user.uid ? "処理中..." : "このユーザーでログイン"}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
 
 const STATUS_LABELS: Record<string, string> = {
   draft: "準備中",
@@ -220,6 +323,10 @@ export default function AdminEventDetailPage() {
             </Link>
           </div>
         </section>
+
+        {import.meta.env.VITE_ALLOW_DEMO_SEED === "true" && (
+          <DemoSeedPanel eventId={event.eventId} />
+        )}
       </main>
     </div>
   );

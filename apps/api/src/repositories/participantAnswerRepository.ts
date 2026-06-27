@@ -110,6 +110,26 @@ export async function getAnalyzedAnswer(
   return toAnalyzedAnswer(snap.data() as AnalyzedAnswerDoc);
 }
 
+export async function getAnalyzedAnswersForEvent(
+  eventId: string,
+): Promise<AnalyzedAnswer[]> {
+  const snaps = await firestore
+    .collection("analyzedAnswers")
+    .where("eventId", "==", eventId)
+    .get();
+  return snaps.docs.map((d) => toAnalyzedAnswer(d.data() as AnalyzedAnswerDoc));
+}
+
+export async function getParticipantAnswersForEvent(
+  eventId: string,
+): Promise<ParticipantAnswer[]> {
+  const snaps = await firestore
+    .collection("participantAnswers")
+    .where("eventId", "==", eventId)
+    .get();
+  return snaps.docs.map((d) => toParticipantAnswer(d.data() as ParticipantAnswerDoc));
+}
+
 export async function saveAnalyzedAnswer(params: {
   eventId: string;
   organizationId: string;

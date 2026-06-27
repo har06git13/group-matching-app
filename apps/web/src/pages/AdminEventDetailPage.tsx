@@ -211,10 +211,13 @@ export default function AdminEventDetailPage() {
               <span className={styles.navCardDesc}>質問・グループ分け基準をAIが提案</span>
             </Link>
 
-            <div className={styles.navCardDisabled}>
-              <span className={styles.navCardDisabledTitle}>グループ生成</span>
-              <span className={styles.navCardDisabledDesc}>Phase 6で実装予定</span>
-            </div>
+            <Link
+              to={`/admin/events/${event.eventId}/groups`}
+              className={styles.navCard}
+            >
+              <span className={styles.navCardTitle}>グループ生成</span>
+              <span className={styles.navCardDesc}>AIがグループ案を提案・管理</span>
+            </Link>
           </div>
         </section>
       </main>

@@ -15,6 +15,7 @@ import AdminEventDetailPage from "./pages/AdminEventDetailPage";
 import AdminEventParticipantsPage from "./pages/AdminEventParticipantsPage";
 import AdminEventSetupPage from "./pages/AdminEventSetupPage";
 import ParticipantQuestionsPage from "./pages/ParticipantQuestionsPage";
+import AdminEventGroupsPage from "./pages/AdminEventGroupsPage";
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const authState = useAuth();
@@ -169,6 +170,14 @@ export default function App() {
         element={
           <RequireAuth>
             <ParticipantQuestionsPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/events/:eventId/groups"
+        element={
+          <RequireAuth>
+            <AdminEventGroupsPage />
           </RequireAuth>
         }
       />

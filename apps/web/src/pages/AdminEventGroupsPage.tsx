@@ -1,0 +1,358 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { signOut } from "firebase/auth";
+
+import { auth } from "../lib/firebase";
+import { useAuth } from "../hooks/useAuth";
+import { apiClient } from "../lib/apiClient";
+import type { GroupResult, Event } from "@mouju/shared";
+import styles from "./AdminEventGroupsPage.module.css";
+
+const STATUS_LABELS: Record<string, string> = {
+  draft: "準備中",
+  setup_approved: "設定承認済み",
+  collecting_answers: "回答受付中",
+  ready_to_generate: "グループ生成可能",
+  group_generated: "グループ案あり",
+  confirmed: "確定済み",
+  published: "公開中",
+};
+
+const GROUP_RESULT_STATUS_LABELS: Record<string, string> = {
+  draft: "案（未確定）",
+  confirmed: "確定済み",
+  published: "公開中",
+  discarded: "破棄済み",
+};
+
+export default function AdminEventGroupsPage() {
+  const authState = useAuth();
+  const navigate = useNavigate();
+  const { eventId } = useParams<{ eventId: string }>();
+
+  const [event, setEvent] = useState<Event | null>(null);
+  const [groupResults, setGroupResults] = useState<GroupResult[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [error, setError] = useState("");
+  const [generateError, setGenerateError] = useState("");
+  const [generateSuccess, setGenerateSuccess] = useState("");
+
+  const fetchData = async () => {
+    if (!eventId) return;
+    try {
+      const { groupResults: results, event: ev } = await apiClient.getAdminGroups(eventId);
+      setGroupResults(results);
+      setEvent(ev);
+    } catch (err) {
+      if (err instanceof Error && err.message.includes("403")) {
+        setError("このイベントの管理権限がありません");
+      } else if (err instanceof Error && err.message.includes("404")) {
+        setError("イベントが見つかりませんでした");
+      } else {
+        setError("データの取得に失敗しました");
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (authState.status !== "authenticated" || !eventId) return;
+    void fetchData();
+  }, [authState.status, eventId]);
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    navigate("/");
+  };
+
+  const handleGenerate = async () => {
+    if (!eventId || !event) return;
+    setIsGenerating(true);
+    setGenerateError("");
+    setGenerateSuccess("");
+
+    try {
+      const { groupResult } = await apiClient.generateGroups(eventId);
+      setGenerateSuccess(`グループ案を生成しました（第${groupResult.generationNo}案）`);
+      // データ再取得
+      const { groupResults: results, event: ev } = await apiClient.getAdminGroups(eventId);
+      setGroupResults(results);
+      setEvent(ev);
+    } catch (err) {
+      setGenerateError(
+        err instanceof Error ? err.message : "グループ生成に失敗しました。しばらく待ってから再試行してください。",
+      );
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  if (authState.status === "loading" || isLoading) {
+    return (
+      <div className={styles.loadingPage}>
+        <p className={styles.loadingText}>読み込み中...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className={styles.page}>
+        <header className={styles.header}>
+          <Link to="/admin" className={styles.logo}>
+            もうじゅうがりAIこうよ
+          </Link>
+          <button className={styles.logoutButton} onClick={handleLogout}>
+            ログアウト
+          </button>
+        </header>
+        <main className={styles.main}>
+          <div className={styles.errorCard}>
+            <p className={styles.errorMessage}>{error}</p>
+            <Link to="/admin" className={styles.secondaryButton}>
+              管理者トップへ戻る
+            </Link>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (!event) return null;
+
+  const statusLabel = STATUS_LABELS[event.status] ?? event.status;
+  const remainingGenerations = event.maxGenerationCount - event.currentGenerationCount;
+  const canGenerate = event.status !== "published" && remainingGenerations > 0;
+
+  // ドラフト以外の結果（確定・公開中・破棄済みを含まないドラフト）を最新のものを優先表示
+  const draftResults = groupResults.filter((r) => r.status === "draft");
+  const latestDraft = draftResults.length > 0 ? draftResults[draftResults.length - 1] : null;
+  const pastResults = groupResults.filter((r) => r.status !== "draft");
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <Link to="/home" className={styles.logo}>
+          もうじゅうがりAIこうよ
+        </Link>
+        <button className={styles.logoutButton} onClick={handleLogout}>
+          ログアウト
+        </button>
+      </header>
+
+      <main className={styles.main}>
+        <div className={styles.breadcrumb}>
+          <Link to="/admin" className={styles.breadcrumbLink}>
+            管理者トップ
+          </Link>
+          <span className={styles.breadcrumbSep}>/</span>
+          <Link
+            to={`/admin/organizations/${event.organizationId}`}
+            className={styles.breadcrumbLink}
+          >
+            団体詳細
+          </Link>
+          <span className={styles.breadcrumbSep}>/</span>
+          <Link to={`/admin/events/${event.eventId}`} className={styles.breadcrumbLink}>
+            {event.title}
+          </Link>
+          <span className={styles.breadcrumbSep}>/</span>
+          <span className={styles.breadcrumbCurrent}>グループ生成</span>
+        </div>
+
+        <div className={styles.pageHeader}>
+          <div>
+            <h1 className={styles.pageTitle}>グループ案管理</h1>
+            <p className={styles.pageSubtitle}>{event.title}</p>
+          </div>
+          <span className={styles.statusBadge}>{statusLabel}</span>
+        </div>
+
+        {/* 生成アクション */}
+        <div className={styles.generateSection}>
+          <div className={styles.generateInfo}>
+            <p className={styles.generateLabel}>グループ生成回数</p>
+            <p className={styles.generateCount}>
+              {event.currentGenerationCount} / {event.maxGenerationCount}
+            </p>
+            {remainingGenerations > 0 && (
+              <p className={styles.generateRemaining}>あと{remainingGenerations}回生成できます</p>
+            )}
+            {remainingGenerations === 0 && (
+              <p className={styles.generateLimitReached}>生成回数の上限に達しました</p>
+            )}
+            {event.status === "published" && (
+              <p className={styles.generateDisabledNote}>
+                公開中は再生成できません。公開取り消し後に行ってください。
+              </p>
+            )}
+          </div>
+
+          <button
+            className={styles.generateButton}
+            onClick={handleGenerate}
+            disabled={!canGenerate || isGenerating}
+          >
+            {isGenerating ? "生成中..." : latestDraft ? "グループ案を再生成する" : "グループ案を生成する"}
+          </button>
+
+          {generateError && <p className={styles.generateError}>{generateError}</p>}
+          {generateSuccess && <p className={styles.generateSuccess}>{generateSuccess}</p>}
+
+          <p className={styles.generateNote}>
+            AIが参加者の回答を分析し、グループ分け基準をもとにグループ案を提案します。
+            未分析の回答がある場合は、生成前に自動で分析します。
+          </p>
+        </div>
+
+        {/* 最新のグループ案 */}
+        {latestDraft && (
+          <section className={styles.section}>
+            <div className={styles.sectionHeader}>
+              <h2 className={styles.sectionTitle}>
+                最新のグループ案（第{latestDraft.generationNo}案）
+              </h2>
+              <span className={styles.draftBadge}>
+                {GROUP_RESULT_STATUS_LABELS[latestDraft.status]}
+              </span>
+            </div>
+
+            {latestDraft.overallComment && (
+              <div className={styles.commentCard}>
+                <p className={styles.commentLabel}>AIからのコメント</p>
+                <p className={styles.commentText}>{latestDraft.overallComment}</p>
+              </div>
+            )}
+
+            {latestDraft.warnings.length > 0 && (
+              <div className={styles.warningsCard}>
+                <p className={styles.warningsLabel}>注意事項</p>
+                <ul className={styles.warningsList}>
+                  {latestDraft.warnings.map((w, i) => (
+                    <li key={i} className={styles.warningItem}>
+                      {w}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className={styles.groupsGrid}>
+              {latestDraft.groups.map((group) => (
+                <div key={group.groupId} className={styles.groupCard}>
+                  <div className={styles.groupCardHeader}>
+                    <h3 className={styles.groupName}>{group.groupName}</h3>
+                    <span className={styles.groupMemberCount}>{group.members.length}人</span>
+                  </div>
+
+                  <div className={styles.groupSection}>
+                    <p className={styles.groupSectionLabel}>メンバー</p>
+                    <div className={styles.memberList}>
+                      {group.members.map((uid) => (
+                        <span key={uid} className={styles.memberTag}>
+                          {uid.slice(0, 8)}...
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {group.participantSummary && (
+                    <div className={styles.groupSection}>
+                      <p className={styles.groupSectionLabel}>参加者向け紹介</p>
+                      <p className={styles.groupSectionText}>{group.participantSummary}</p>
+                    </div>
+                  )}
+
+                  {group.conversationStarters.length > 0 && (
+                    <div className={styles.groupSection}>
+                      <p className={styles.groupSectionLabel}>会話のきっかけ</p>
+                      <ul className={styles.startersList}>
+                        {group.conversationStarters.map((s, i) => (
+                          <li key={i} className={styles.starterItem}>
+                            {s}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {group.adminReason && (
+                    <div className={styles.groupSection}>
+                      <p className={styles.groupSectionLabel}>管理者向け：構成理由</p>
+                      <p className={styles.groupAdminNote}>{group.adminReason}</p>
+                    </div>
+                  )}
+
+                  {group.adminNotes.length > 0 && (
+                    <div className={styles.groupSection}>
+                      <p className={styles.groupSectionLabel}>管理者向け：注意点</p>
+                      <ul className={styles.adminNotesList}>
+                        {group.adminNotes.map((n, i) => (
+                          <li key={i} className={styles.adminNoteItem}>
+                            {n}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className={styles.actionHint}>
+              <p className={styles.actionHintText}>
+                グループ案を確認したら、Phase 7（確定・公開）へ進んでください。
+              </p>
+            </div>
+          </section>
+        )}
+
+        {groupResults.length === 0 && (
+          <div className={styles.emptyState}>
+            <p className={styles.emptyTitle}>グループ案がまだありません</p>
+            <p className={styles.emptyDesc}>
+              上の「グループ案を生成する」ボタンからAIにグループ案を作成させてください。
+            </p>
+          </div>
+        )}
+
+        {/* 過去の結果（破棄済みを除く） */}
+        {pastResults.filter((r) => r.status !== "discarded").length > 0 && (
+          <section className={styles.section}>
+            <h2 className={styles.sectionTitle}>過去のグループ案</h2>
+            {pastResults
+              .filter((r) => r.status !== "discarded")
+              .map((result) => (
+                <div key={result.groupResultId} className={styles.pastResultCard}>
+                  <div className={styles.pastResultHeader}>
+                    <span className={styles.pastResultTitle}>
+                      第{result.generationNo}案
+                    </span>
+                    <span
+                      className={
+                        result.status === "published"
+                          ? styles.publishedBadge
+                          : styles.confirmedBadge
+                      }
+                    >
+                      {GROUP_RESULT_STATUS_LABELS[result.status]}
+                    </span>
+                    <span className={styles.pastResultDate}>
+                      {new Date(result.createdAt).toLocaleDateString("ja-JP")}
+                    </span>
+                  </div>
+                  <p className={styles.pastResultComment}>{result.overallComment}</p>
+                  <p className={styles.pastResultGroupCount}>
+                    {result.groups.length}グループ /{" "}
+                    {result.groups.reduce((sum, g) => sum + g.members.length, 0)}人
+                  </p>
+                </div>
+              ))}
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}

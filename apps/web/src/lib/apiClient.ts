@@ -221,4 +221,16 @@ export const apiClient = {
       method: "PUT",
       body: JSON.stringify({ answers }),
     }),
+
+  // Groups
+  generateGroups: (eventId: string) =>
+    request<{
+      groupResult: import("@mouju/shared").GroupResult;
+    }>(`/api/admin/events/${eventId}/groups/generate`, { method: "POST" }),
+
+  getAdminGroups: (eventId: string) =>
+    request<{
+      groupResults: import("@mouju/shared").GroupResult[];
+      event: import("@mouju/shared").Event;
+    }>(`/api/admin/events/${eventId}/groups`),
 };

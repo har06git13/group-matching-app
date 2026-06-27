@@ -129,3 +129,13 @@ export async function updateEventStatus(eventId: string, status: EventStatus): P
   const snap = await ref.get();
   return toEvent(snap.data() as EventDoc);
 }
+
+export async function incrementGenerationCount(eventId: string): Promise<Event> {
+  const ref = firestore.collection("events").doc(eventId);
+  await ref.update({
+    currentGenerationCount: FieldValue.increment(1),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  const snap = await ref.get();
+  return toEvent(snap.data() as EventDoc);
+}

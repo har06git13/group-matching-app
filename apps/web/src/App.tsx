@@ -1,8 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Route, Routes, useNavigate } from "react-router";
 
 import { useAuth } from "./hooks/useAuth";
 import LoadingPage from "./components/LoadingPage";
+import { apiClient } from "./lib/apiClient";
 import TopPage from "./pages/TopPage";
 import HomePage from "./pages/HomePage";
 import NicknamePage from "./pages/NicknamePage";
@@ -34,6 +35,37 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   }
 
   if (authState.status === "unauthenticated") return null;
+
+  return <>{children}</>;
+}
+
+function RequireAdminRole({ children }: { children: React.ReactNode }) {
+  const navigate = useNavigate();
+  const [isChecking, setIsChecking] = useState(true);
+  const [hasAdminRole, setHasAdminRole] = useState(false);
+
+  useEffect(() => {
+    apiClient
+      .getAdminOrganizations()
+      .then((orgs) => {
+        setHasAdminRole(orgs.length > 0);
+      })
+      .catch(() => {
+        setHasAdminRole(false);
+      })
+      .finally(() => {
+        setIsChecking(false);
+      });
+  }, []);
+
+  useEffect(() => {
+    if (!isChecking && !hasAdminRole) {
+      navigate("/home", { replace: true });
+    }
+  }, [isChecking, hasAdminRole, navigate]);
+
+  if (isChecking) return <LoadingPage />;
+  if (!hasAdminRole) return null;
 
   return <>{children}</>;
 }
@@ -93,7 +125,9 @@ export default function App() {
         path="/admin"
         element={
           <RequireAuth>
-            <AdminTopPage />
+            <RequireAdminRole>
+              <AdminTopPage />
+            </RequireAdminRole>
           </RequireAuth>
         }
       />

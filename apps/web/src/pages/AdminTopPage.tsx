@@ -14,7 +14,6 @@ export default function AdminTopPage() {
   const navigate = useNavigate();
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [hasAdminRole, setHasAdminRole] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -23,7 +22,6 @@ export default function AdminTopPage() {
       .getAdminOrganizations()
       .then((orgs) => {
         setOrganizations(orgs);
-        setHasAdminRole(orgs.length > 0);
       })
       .catch(() => setError("団体一覧の取得に失敗しました"))
       .finally(() => setIsLoading(false));
@@ -36,40 +34,6 @@ export default function AdminTopPage() {
 
   if (authState.status === "loading" || isLoading) {
     return <LoadingPage />;
-  }
-
-  if (!error && !hasAdminRole) {
-    return (
-      <div className={styles.page}>
-        <header className={styles.header}>
-          <Link to="/home" className={styles.logo}>
-            もうじゅうがりAIこうよ
-          </Link>
-          <div className={styles.headerRight}>
-            <button className={styles.logoutButton} onClick={handleLogout}>
-              ログアウト
-            </button>
-          </div>
-        </header>
-        <main className={styles.main}>
-          <div className={styles.restrictedCard}>
-            <p className={styles.restrictedTitle}>管理者向けのページです</p>
-            <p className={styles.restrictedDescription}>
-              この画面を利用するには、owner または admin のロールが必要です。
-              団体を新規登録するか、既存団体のオーナーから権限を付与してもらってください。
-            </p>
-            <div className={styles.restrictedActions}>
-              <Link to="/organizations/new" className={styles.primaryButton}>
-                団体を登録する
-              </Link>
-              <Link to="/home" className={styles.ghostButton}>
-                ホームへ戻る
-              </Link>
-            </div>
-          </div>
-        </main>
-      </div>
-    );
   }
 
   return (

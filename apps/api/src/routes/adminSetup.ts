@@ -264,6 +264,11 @@ router.post(
         return;
       }
 
+      if (event.status !== "draft") {
+        res.status(409).json({ error: "このイベントはすでに承認済みです" });
+        return;
+      }
+
       const [questions] = await Promise.all([getEventQuestions(eventId)]);
       const draftQuestions = questions.filter((q) => q.status === "draft");
       const criteria = await getGroupingCriteria(eventId);
@@ -279,16 +284,46 @@ router.post(
       }
 
       const approved = await approveEventSetup(eventId);
-      await updateEventStatus(eventId, "collecting_answers");
+      await updateEventStatus(eventId, "setup_approved");
 
       res.json({
         questions: approved.questions,
         criteria: approved.criteria,
-        eventStatus: "collecting_answers",
+        eventStatus: "setup_approved",
       });
     } catch (error) {
       console.error("POST /api/admin/events/:eventId/setup/approve failed:", error);
       res.status(500).json({ error: "承認処理に失敗しました" });
+    }
+  },
+);
+
+// 回答募集開始（setup_approved → collecting_answers）
+router.post(
+  "/api/admin/events/:eventId/collect-answers",
+  requireAuth,
+  async (req, res): Promise<void> => {
+    const { uid } = req.user!;
+    const eventId = String(req.params.eventId);
+
+    try {
+      const { allowed, errorMessage, event } = await checkSetupPermission(eventId, uid);
+      if (!allowed || !event) {
+        res.status(event ? 403 : 404).json({ error: errorMessage });
+        return;
+      }
+
+      if (event.status !== "setup_approved") {
+        res.status(400).json({ error: "回答募集開始はセットアップ承認済みのイベントのみ実行できます" });
+        return;
+      }
+
+      await updateEventStatus(eventId, "collecting_answers");
+
+      res.json({ eventStatus: "collecting_answers" });
+    } catch (error) {
+      console.error("POST /api/admin/events/:eventId/collect-answers failed:", error);
+      res.status(500).json({ error: "回答募集開始処理に失敗しました" });
     }
   },
 );

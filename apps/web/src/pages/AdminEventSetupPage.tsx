@@ -45,6 +45,8 @@ export default function AdminEventSetupPage() {
   const [isApproving, setIsApproving] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [isStartingCollect, setIsStartingCollect] = useState(false);
+  const [collectError, setCollectError] = useState("");
 
   useEffect(() => {
     if (authState.status !== "authenticated" || !eventId) return;
@@ -147,6 +149,20 @@ export default function AdminEventSetupPage() {
       setActionError(err instanceof Error ? err.message : "承認に失敗しました");
     } finally {
       setIsApproving(false);
+    }
+  };
+
+  const handleCollectAnswers = async () => {
+    if (!eventId) return;
+    setCollectError("");
+    setIsStartingCollect(true);
+    try {
+      await apiClient.collectAnswers(eventId);
+      navigate(`/admin/events/${eventId}`);
+    } catch (err) {
+      setCollectError(err instanceof Error ? err.message : "回答募集の開始に失敗しました");
+    } finally {
+      setIsStartingCollect(false);
     }
   };
 
@@ -580,7 +596,7 @@ export default function AdminEventSetupPage() {
             <h2 className={styles.doneTitle}>承認が完了しました</h2>
             <p className={styles.doneDesc}>
               質問項目とグループ分け基準が承認されました。
-              参加者がイベントIDで参加・回答できるようになりました。
+              次のステップで回答募集を開始してください。
             </p>
 
             <div className={styles.doneSummary}>
@@ -594,8 +610,17 @@ export default function AdminEventSetupPage() {
               </div>
             </div>
 
+            {collectError && <p className={styles.actionError}>{collectError}</p>}
+
             <div className={styles.doneActions}>
-              <Link to={`/admin/events/${eventId}`} className={styles.primaryButton}>
+              <button
+                className={styles.primaryButton}
+                onClick={handleCollectAnswers}
+                disabled={isStartingCollect}
+              >
+                {isStartingCollect ? "処理中..." : "回答募集を開始する"}
+              </button>
+              <Link to={`/admin/events/${eventId}`} className={styles.secondaryButton}>
                 イベント詳細へ戻る
               </Link>
             </div>

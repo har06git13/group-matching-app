@@ -134,6 +134,8 @@ export default function AdminEventDetailPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [isStartingCollect, setIsStartingCollect] = useState(false);
+  const [collectError, setCollectError] = useState("");
 
   useEffect(() => {
     if (authState.status !== "authenticated" || !eventId) return;
@@ -172,6 +174,21 @@ export default function AdminEventDetailPage() {
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // Fallback for environments without clipboard API
+    }
+  };
+
+  const handleCollectAnswers = async () => {
+    if (!event) return;
+    setCollectError("");
+    setIsStartingCollect(true);
+    try {
+      await apiClient.collectAnswers(event.eventId);
+      const updated = await apiClient.getAdminEvent(event.eventId);
+      setEvent(updated);
+    } catch (err) {
+      setCollectError(err instanceof Error ? err.message : "回答募集の開始に失敗しました");
+    } finally {
+      setIsStartingCollect(false);
     }
   };
 
@@ -290,6 +307,37 @@ export default function AdminEventDetailPage() {
             <p className={styles.purposeText}>{event.purpose}</p>
           </div>
         </div>
+
+        {/* setup_approved 時：回答募集開始 */}
+        {event.status === "setup_approved" && (
+          <section className={styles.navSection}>
+            <p className={styles.navSectionTitle}>次のステップ</p>
+            <p style={{ fontSize: "14px", color: "#64748B", margin: "0 0 12px" }}>
+              セットアップが承認されました。準備ができたら回答募集を開始してください。
+            </p>
+            {collectError && (
+              <p style={{ color: "#EF4444", fontSize: "14px", marginBottom: "8px" }}>
+                {collectError}
+              </p>
+            )}
+            <button
+              onClick={handleCollectAnswers}
+              disabled={isStartingCollect}
+              style={{
+                padding: "10px 24px",
+                background: isStartingCollect ? "#94A3B8" : "#5961D8",
+                color: "#fff",
+                border: "none",
+                borderRadius: "8px",
+                fontSize: "14px",
+                fontWeight: 600,
+                cursor: isStartingCollect ? "not-allowed" : "pointer",
+              }}
+            >
+              {isStartingCollect ? "処理中..." : "回答募集を開始する"}
+            </button>
+          </section>
+        )}
 
         {/* 操作ナビ */}
         <section className={styles.navSection}>

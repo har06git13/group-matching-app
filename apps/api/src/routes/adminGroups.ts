@@ -77,8 +77,13 @@ router.post(
         return;
       }
 
-      if (event.status === "published") {
-        res.status(400).json({ error: "公開中のイベントは再生成できません。公開取り消し後に行ってください。" });
+      const allowedStatuses = ["setup_approved", "collecting_answers", "ready_to_generate", "group_generated", "confirmed"];
+      if (!allowedStatuses.includes(event.status)) {
+        if (event.status === "published") {
+          res.status(400).json({ error: "公開中のイベントは再生成できません。公開取り消し後に行ってください。" });
+        } else {
+          res.status(400).json({ error: "グループ生成はセットアップ承認後にのみ実行できます" });
+        }
         return;
       }
 

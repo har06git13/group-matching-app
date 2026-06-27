@@ -147,12 +147,14 @@ function validateGroups(
     const members: string[] = [];
     for (const uid of rawMembers) {
       if (!validUids.has(uid)) {
-        validationWarnings.push(`グループ「${groupName}」に存在しない参加者UID(${uid.slice(0, 8)}...)が含まれていました。除外しました。`);
-        continue;
+        throw new Error(
+          `AI出力に存在しない参加者UID(${uid.slice(0, 8)}...)が含まれています。グループ生成をやり直してください。`,
+        );
       }
       if (assignedUids.has(uid)) {
-        validationWarnings.push(`グループ「${groupName}」に参加者(${uid.slice(0, 8)}...)が重複して含まれていました。除外しました。`);
-        continue;
+        throw new Error(
+          `AI出力で参加者(${uid.slice(0, 8)}...)が複数のグループに重複して割り当てられています。`,
+        );
       }
       assignedUids.add(uid);
       members.push(uid);

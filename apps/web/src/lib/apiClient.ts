@@ -203,6 +203,11 @@ export const apiClient = {
       eventStatus: string;
     }>(`/api/admin/events/${eventId}/setup/approve`, { method: "POST" }),
 
+  collectAnswers: (eventId: string) =>
+    request<{ eventStatus: string }>(`/api/admin/events/${eventId}/collect-answers`, {
+      method: "POST",
+    }),
+
   // Participant answers
   getParticipantQuestions: (eventId: string) =>
     request<{

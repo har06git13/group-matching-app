@@ -99,6 +99,16 @@ router.put(
     const eventId = String(req.params.eventId);
 
     try {
+      const event = await findEventById(eventId);
+      if (!event) {
+        res.status(404).json({ error: "イベントが見つかりませんでした" });
+        return;
+      }
+      if (event.status !== "collecting_answers") {
+        res.status(400).json({ error: "現在、回答を受け付けていません" });
+        return;
+      }
+
       const access = await checkParticipantAccess(eventId, uid);
       if (!access.ok) {
         res.status(access.status).json({ error: access.error });

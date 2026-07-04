@@ -19,6 +19,10 @@ import AdminEventSetupPage from "./pages/AdminEventSetupPage";
 import ParticipantQuestionsPage from "./pages/ParticipantQuestionsPage";
 import ParticipantResultPage from "./pages/ParticipantResultPage";
 import AdminEventGroupsPage from "./pages/AdminEventGroupsPage";
+import TermsPage from "./pages/TermsPage";
+import PrivacyPage from "./pages/PrivacyPage";
+import AboutPage from "./pages/AboutPage";
+import HowToPage from "./pages/HowToPage";
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const authState = useAuth();
@@ -211,6 +215,10 @@ export default function App() {
           </RequireAuth>
         }
       />
+      <Route path="/terms" element={<TermsPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/about" element={<AboutPage />} />
+      <Route path="/howto" element={<HowToPage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

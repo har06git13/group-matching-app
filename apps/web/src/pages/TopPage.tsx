@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, Link } from "react-router";
 import { signInWithPopup } from "firebase/auth";
 
 import { auth, googleProvider } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import LoadingPage from "../components/LoadingPage";
 import styles from "./TopPage.module.css";
+
+const APP_VERSION = "1.0.0";
 
 export default function TopPage() {
   const navigate = useNavigate();
@@ -44,6 +46,14 @@ export default function TopPage() {
 
   return (
     <div className={styles.page}>
+      <div className={styles.infoBar}>
+        <div className={styles.infoBarInner}>
+          <Link to="/about" className={styles.infoBarLink}>このシステムについて</Link>
+          <span className={styles.infoBarSep}>|</span>
+          <Link to="/howto" className={styles.infoBarLink}>使い方</Link>
+        </div>
+      </div>
+
       <div className={styles.hero}>
         <div className={styles.heroInner}>
           <h1 className={styles.title}>もうじゅうがりAIこうよ</h1>
@@ -96,6 +106,17 @@ export default function TopPage() {
           </p>
         </div>
       </div>
+
+      <footer className={styles.footer}>
+        <div className={styles.footerLinks}>
+          <Link to="/terms" className={styles.footerLink}>利用規約</Link>
+          <span className={styles.footerSep}>|</span>
+          <Link to="/privacy" className={styles.footerLink}>プライバシーポリシー</Link>
+        </div>
+        <p className={styles.footerMeta}>
+          © もうじゅうがりAIこうよ &nbsp;·&nbsp; v{APP_VERSION}
+        </p>
+      </footer>
     </div>
   );
 }

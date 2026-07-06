@@ -139,3 +139,15 @@ export async function incrementGenerationCount(eventId: string): Promise<Event> 
   const snap = await ref.get();
   return toEvent(snap.data() as EventDoc);
 }
+
+export async function findEventsByAssignedAdminUidInOrg(
+  organizationId: string,
+  uid: string,
+): Promise<Event[]> {
+  const snaps = await firestore
+    .collection("events")
+    .where("organizationId", "==", organizationId)
+    .where("assignedAdminUid", "==", uid)
+    .get();
+  return snaps.docs.map((d) => toEvent(d.data() as EventDoc));
+}

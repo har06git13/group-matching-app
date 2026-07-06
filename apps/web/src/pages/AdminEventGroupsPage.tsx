@@ -5,7 +5,7 @@ import { signOut } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
-import type { GroupResult, Event } from "@mouju/shared";
+import type { GroupResult, Event, OrganizationRole } from "@mouju/shared";
 import LoadingPage from "../components/LoadingPage";
 import styles from "./AdminEventGroupsPage.module.css";
 
@@ -31,7 +31,8 @@ export default function AdminEventGroupsPage() {
   const navigate = useNavigate();
   const { eventId } = useParams<{ eventId: string }>();
 
-  const [event, setEvent] = useState<Event | null>(null);
+  const [event, setEvent] = useState<(Event & { myRole: OrganizationRole }) | null>(null);
+  const myUid = authState.status === "authenticated" ? authState.user.uid : null;
   const [groupResults, setGroupResults] = useState<GroupResult[]>([]);
   const [participantMap, setParticipantMap] = useState<Map<string, { memberNumber: string; name: string }>>(new Map());
   const [isLoading, setIsLoading] = useState(true);
@@ -192,6 +193,10 @@ export default function AdminEventGroupsPage() {
   const remainingGenerations = event.maxGenerationCount - event.currentGenerationCount;
   const canGenerate = event.status !== "published" && remainingGenerations > 0;
 
+  const isOwner = event.myRole === "owner";
+  const isAssignedAdmin = myUid !== null && event.assignedAdminUid === myUid;
+  const canOperate = isOwner || isAssignedAdmin;
+
   const draftResults = groupResults.filter((r) => r.status === "draft");
   const latestDraft = draftResults.length > 0 ? draftResults[draftResults.length - 1] : null;
   const confirmedResult = groupResults.find((r) => r.status === "confirmed");
@@ -234,7 +239,12 @@ export default function AdminEventGroupsPage() {
             <h1 className={styles.pageTitle}>グループ案管理</h1>
             <p className={styles.pageSubtitle}>{event.title}</p>
           </div>
-          <span className={styles.statusBadge}>{statusLabel}</span>
+          <div className={styles.pageHeaderRight}>
+            {!canOperate && (
+              <span className={styles.viewOnlyBadge}>閲覧専用</span>
+            )}
+            <span className={styles.statusBadge}>{statusLabel}</span>
+          </div>
         </div>
 
         {/* 生成アクション */}
@@ -257,13 +267,17 @@ export default function AdminEventGroupsPage() {
             )}
           </div>
 
-          <button
-            className={styles.generateButton}
-            onClick={handleGenerate}
-            disabled={!canGenerate || isGenerating}
-          >
-            {isGenerating ? "生成中..." : latestDraft ? "グループ案を再生成する" : "グループ案を生成する"}
-          </button>
+          {canOperate ? (
+            <button
+              className={styles.generateButton}
+              onClick={handleGenerate}
+              disabled={!canGenerate || isGenerating}
+            >
+              {isGenerating ? "生成中..." : latestDraft ? "グループ案を再生成する" : "グループ案を生成する"}
+            </button>
+          ) : (
+            <p className={styles.viewOnlyNote}>グループ生成はオーナーまたは担当アドミンのみ操作できます</p>
+          )}
 
           {isGenerating && (
             <p className={styles.aiWaitNote}>
@@ -384,18 +398,24 @@ export default function AdminEventGroupsPage() {
             <div className={styles.actionArea}>
               {actionError && <p className={styles.actionError}>{actionError}</p>}
               {actionSuccess && <p className={styles.actionSuccess}>{actionSuccess}</p>}
-              <div className={styles.actionButtons}>
-                <button
-                  className={styles.confirmButton}
-                  onClick={() => handleConfirm(latestDraft.groupResultId)}
-                  disabled={isActioning}
-                >
-                  {isActioning ? "処理中..." : "このグループ案を確定する"}
-                </button>
-              </div>
-              <p className={styles.actionNote}>
-                確定後に公開ボタンが表示されます。公開すると参加者が結果を確認できます。
-              </p>
+              {canOperate ? (
+                <>
+                  <div className={styles.actionButtons}>
+                    <button
+                      className={styles.confirmButton}
+                      onClick={() => handleConfirm(latestDraft.groupResultId)}
+                      disabled={isActioning}
+                    >
+                      {isActioning ? "処理中..." : "このグループ案を確定する"}
+                    </button>
+                  </div>
+                  <p className={styles.actionNote}>
+                    確定後に公開ボタンが表示されます。公開すると参加者が結果を確認できます。
+                  </p>
+                </>
+              ) : (
+                <p className={styles.viewOnlyNote}>確定・公開はオーナーまたは担当アドミンのみ操作できます</p>
+              )}
             </div>
           </section>
         )}
@@ -449,18 +469,24 @@ export default function AdminEventGroupsPage() {
             <div className={styles.actionArea}>
               {actionError && <p className={styles.actionError}>{actionError}</p>}
               {actionSuccess && <p className={styles.actionSuccess}>{actionSuccess}</p>}
-              <div className={styles.actionButtons}>
-                <button
-                  className={styles.publishButton}
-                  onClick={() => handlePublish(confirmedResult.groupResultId)}
-                  disabled={isActioning}
-                >
-                  {isActioning ? "処理中..." : "参加者に結果を公開する"}
-                </button>
-              </div>
-              <p className={styles.actionNote}>
-                公開すると参加者が自分のグループと会話のきっかけを確認できます。公開後も取り消しができます。
-              </p>
+              {canOperate ? (
+                <>
+                  <div className={styles.actionButtons}>
+                    <button
+                      className={styles.publishButton}
+                      onClick={() => handlePublish(confirmedResult.groupResultId)}
+                      disabled={isActioning}
+                    >
+                      {isActioning ? "処理中..." : "参加者に結果を公開する"}
+                    </button>
+                  </div>
+                  <p className={styles.actionNote}>
+                    公開すると参加者が自分のグループと会話のきっかけを確認できます。公開後も取り消しができます。
+                  </p>
+                </>
+              ) : (
+                <p className={styles.viewOnlyNote}>公開はオーナーまたは担当アドミンのみ操作できます</p>
+              )}
             </div>
           </section>
         )}
@@ -514,18 +540,24 @@ export default function AdminEventGroupsPage() {
             <div className={styles.actionArea}>
               {actionError && <p className={styles.actionError}>{actionError}</p>}
               {actionSuccess && <p className={styles.actionSuccess}>{actionSuccess}</p>}
-              <div className={styles.actionButtons}>
-                <button
-                  className={styles.unpublishButton}
-                  onClick={() => handleUnpublish(publishedResult.groupResultId)}
-                  disabled={isActioning}
-                >
-                  {isActioning ? "処理中..." : "公開を取り消す"}
-                </button>
-              </div>
-              <p className={styles.actionNote}>
-                公開を取り消すと参加者画面で結果が非表示になります。再生成して別の案を公開することもできます。
-              </p>
+              {canOperate ? (
+                <>
+                  <div className={styles.actionButtons}>
+                    <button
+                      className={styles.unpublishButton}
+                      onClick={() => handleUnpublish(publishedResult.groupResultId)}
+                      disabled={isActioning}
+                    >
+                      {isActioning ? "処理中..." : "公開を取り消す"}
+                    </button>
+                  </div>
+                  <p className={styles.actionNote}>
+                    公開を取り消すと参加者画面で結果が非表示になります。再生成して別の案を公開することもできます。
+                  </p>
+                </>
+              ) : (
+                <p className={styles.viewOnlyNote}>公開取り消しはオーナーまたは担当アドミンのみ操作できます</p>
+              )}
             </div>
           </section>
         )}

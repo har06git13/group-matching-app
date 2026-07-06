@@ -244,6 +244,100 @@
   color: #6B7285;
 }
 
+.assignedAdminInfo {
+  font-size: 14px;
+  color: #283142;
+  margin: 0 0 6px;
+}
+
+.assignedAdminNote {
+  font-size: 12px;
+  color: #98A1B2;
+  margin: 0;
+}
+
+.resignSection {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #F4F2F8;
+}
+
+.resignTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: #6B7285;
+  margin: 0 0 10px;
+}
+
+.resignNoCandidate {
+  font-size: 13px;
+  color: #98A1B2;
+  margin: 0;
+}
+
+.resignRow {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.resignSelect {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid #E8E6F0;
+  border-radius: 8px;
+  background: #FBFAFD;
+  color: #283142;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.resignSelect:focus {
+  border-color: #7C83FD;
+}
+
+.resignSelect:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.resignButton {
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #FFFFFF;
+  background: #6B7285;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s;
+}
+
+.resignButton:hover:not(:disabled) {
+  background: #4B5263;
+}
+
+.resignButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.resignError {
+  font-size: 13px;
+  color: #E46A6A;
+  margin: 8px 0 0;
+}
+
+.resignSuccessNote {
+  font-size: 13px;
+  color: #2E7D32;
+  margin: 12px 0 0;
+}
+
 .navSection {
   margin-top: 32px;
 }

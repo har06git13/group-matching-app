@@ -9,7 +9,11 @@ import {
   findOrganizationMembersWithUsers,
   updateMemberRole,
   updateOrganization,
+  addOrganizationAdmin,
+  transferAssignedEventsAndDowngrade,
 } from "../repositories/organizationRepository.js";
+import { findEventsByAssignedAdminUidInOrg } from "../repositories/eventRepository.js";
+import { findUserByEmail } from "../repositories/userRepository.js";
 
 const VALID_ROLES: OrganizationRole[] = ["owner", "admin", "user"];
 
@@ -130,7 +134,9 @@ router.put(
         return;
       }
 
-      const { role } = req.body as { role?: unknown };
+      const body = req.body as { role?: unknown; successorUid?: unknown };
+      const { role } = body;
+
       if (typeof role !== "string" || !VALID_ROLES.includes(role as OrganizationRole)) {
         res.status(400).json({ error: "roleはowner / admin / user のいずれかを指定してください" });
         return;
@@ -139,6 +145,48 @@ router.put(
       if (role === "owner") {
         res.status(400).json({ error: "ownerへのロール変更はできません" });
         return;
+      }
+
+      // admin → user への降格: 担当イベントがある場合は引き継ぎ先が必要
+      const currentMember = await findOrganizationMember(organizationId, targetUid);
+      if (!currentMember) {
+        res.status(404).json({ error: "メンバーが見つかりませんでした" });
+        return;
+      }
+
+      if (currentMember.role === "admin" && role === "user") {
+        const assignedEvents = await findEventsByAssignedAdminUidInOrg(organizationId, targetUid);
+
+        if (assignedEvents.length > 0) {
+          const { successorUid } = body;
+          if (typeof successorUid !== "string" || !successorUid.trim()) {
+            res.status(409).json({
+              error: `このアドミンは${assignedEvents.length}件のイベントを担当しています。引き継ぎ先を選択してください。`,
+              code: "REQUIRES_SUCCESSOR",
+              assignedEventCount: assignedEvents.length,
+            });
+            return;
+          }
+
+          const successor = await findOrganizationMember(organizationId, successorUid.trim());
+          if (!successor || (successor.role !== "owner" && successor.role !== "admin")) {
+            res.status(400).json({ error: "引き継ぎ先はこの団体のオーナーまたはアドミンのみ設定できます" });
+            return;
+          }
+          if (successorUid.trim() === targetUid) {
+            res.status(400).json({ error: "引き継ぎ先に降格対象本人は選べません" });
+            return;
+          }
+
+          const updatedMember = await transferAssignedEventsAndDowngrade(
+            organizationId,
+            targetUid,
+            successorUid.trim(),
+            assignedEvents.map((e) => e.eventId),
+          );
+          res.json(updatedMember);
+          return;
+        }
       }
 
       const updatedMember = await updateMemberRole(organizationId, targetUid, role as OrganizationRole);
@@ -153,6 +201,52 @@ router.put(
         error,
       );
       res.status(500).json({ error: "ロールの変更に失敗しました" });
+    }
+  },
+);
+
+// Admin 直接追加（owner のみ・イベント参加不要）
+router.post(
+  "/api/admin/organizations/:organizationId/admins",
+  requireAuth,
+  async (req, res): Promise<void> => {
+    try {
+      const { uid } = req.user!;
+      const organizationId = String(req.params.organizationId);
+
+      const callerMember = await findOrganizationMember(organizationId, uid);
+      if (!callerMember || callerMember.role !== "owner") {
+        res.status(403).json({ error: "アドミンの追加はオーナーのみ可能です" });
+        return;
+      }
+
+      const { email } = req.body as { email?: unknown };
+      if (typeof email !== "string" || email.trim().length === 0) {
+        res.status(400).json({ error: "メールアドレスを入力してください" });
+        return;
+      }
+
+      const targetUser = await findUserByEmail(email.trim().toLowerCase());
+      if (!targetUser) {
+        res.status(404).json({ error: "指定されたメールアドレスのユーザーが見つかりませんでした。対象者が一度ログインしていることを確認してください" });
+        return;
+      }
+
+      if (targetUser.uid === uid) {
+        res.status(400).json({ error: "自分自身をアドミンとして追加することはできません" });
+        return;
+      }
+
+      const result = await addOrganizationAdmin(organizationId, targetUser.uid);
+
+      const statusCode = result.outcome === "added" || result.outcome === "upgraded" ? 200 : 200;
+      res.status(statusCode).json({
+        outcome: result.outcome,
+        member: result.member,
+      });
+    } catch (error) {
+      console.error("POST /api/admin/organizations/:organizationId/admins failed:", error);
+      res.status(500).json({ error: "アドミンの追加に失敗しました" });
     }
   },
 );

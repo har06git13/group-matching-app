@@ -87,6 +87,13 @@
   margin: 0;
 }
 
+.pageHeaderRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .statusBadge {
   display: inline-block;
   padding: 4px 12px;
@@ -97,6 +104,26 @@
   color: #9A6B2E;
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+.viewOnlyBadge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #F4F2F8;
+  color: #6B7285;
+  white-space: nowrap;
+}
+
+.viewOnlyNote {
+  font-size: 13px;
+  color: #6B7285;
+  background: #F4F2F8;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 0;
 }
 
 /* 生成セクション */

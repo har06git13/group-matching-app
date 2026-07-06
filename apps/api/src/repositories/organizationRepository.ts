@@ -1,5 +1,5 @@
 import { FieldValue } from "firebase-admin/firestore";
-import type { Timestamp } from "firebase-admin/firestore";
+import type { Timestamp, WriteBatch } from "firebase-admin/firestore";
 
 import { firestore } from "../lib/firebaseAdmin.js";
 import type {
@@ -207,5 +207,88 @@ export async function updateMemberRole(
 
   const updated = await ref.get();
   return toOrganizationMember(updated.data() as OrganizationMemberDoc);
+}
+
+// 担当イベントを successorUid に一括引き継ぎし、その後対象メンバーを user に降格する。
+// Firestore batch で events の assignedAdminUid 更新 + member role 更新を一括コミット。
+export async function transferAssignedEventsAndDowngrade(
+  organizationId: string,
+  targetUid: string,
+  successorUid: string,
+  assignedEventIds: string[],
+): Promise<OrganizationMember> {
+  const now = FieldValue.serverTimestamp();
+  const batch: WriteBatch = firestore.batch();
+
+  for (const eventId of assignedEventIds) {
+    const eventRef = firestore.collection("events").doc(eventId);
+    batch.update(eventRef, { assignedAdminUid: successorUid, updatedAt: now });
+  }
+
+  const memberId = `${organizationId}_${targetUid}`;
+  const memberRef = firestore.collection("organizationMembers").doc(memberId);
+  batch.update(memberRef, { role: "user", updatedAt: now });
+
+  await batch.commit();
+
+  const snap = await memberRef.get();
+  if (!snap.exists) throw new Error("Member not found after transfer");
+  return toOrganizationMember(snap.data() as OrganizationMemberDoc);
+}
+
+export type AddAdminResult =
+  | { outcome: "added"; member: OrganizationMember }
+  | { outcome: "upgraded"; member: OrganizationMember }
+  | { outcome: "already_admin"; member: OrganizationMember }
+  | { outcome: "already_owner"; member: OrganizationMember };
+
+export async function addOrganizationAdmin(
+  organizationId: string,
+  targetUid: string,
+): Promise<AddAdminResult> {
+  const id = `${organizationId}_${targetUid}`;
+  const ref = firestore.collection("organizationMembers").doc(id);
+  const counterRef = firestore.collection("organizationCounters").doc(organizationId);
+  const now = FieldValue.serverTimestamp();
+
+  const snap = await ref.get();
+
+  if (snap.exists) {
+    const current = snap.data() as OrganizationMemberDoc;
+
+    if (current.role === "owner") {
+      return { outcome: "already_owner", member: toOrganizationMember(current) };
+    }
+    if (current.role === "admin") {
+      return { outcome: "already_admin", member: toOrganizationMember(current) };
+    }
+
+    // role === "user" → "admin" に昇格
+    await ref.update({ role: "admin", updatedAt: now });
+    const updated = await ref.get();
+    return { outcome: "upgraded", member: toOrganizationMember(updated.data() as OrganizationMemberDoc) };
+  }
+
+  // 未登録 → memberNumber をアトミック採番して新規作成
+  let memberNumber = "P001";
+  await firestore.runTransaction(async (t) => {
+    const counterSnap = await t.get(counterRef);
+    const currentCount = counterSnap.exists ? (counterSnap.data()!.memberCount as number) : 0;
+    const newCount = currentCount + 1;
+    memberNumber = `P${String(newCount).padStart(3, "0")}`;
+    t.set(counterRef, { memberCount: newCount }, { merge: true });
+    t.set(ref, {
+      organizationMemberId: id,
+      organizationId,
+      uid: targetUid,
+      role: "admin",
+      memberNumber,
+      joinedAt: now,
+      updatedAt: now,
+    });
+  });
+
+  const created = await ref.get();
+  return { outcome: "added", member: toOrganizationMember(created.data() as OrganizationMemberDoc) };
 }
 

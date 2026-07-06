@@ -16,6 +16,7 @@ import {
   findOrganizationMember,
   findOrganizationMembersWithUsers,
 } from "../repositories/organizationRepository.js";
+import { findUserById } from "../repositories/userRepository.js";
 
 const router = Router();
 
@@ -134,7 +135,14 @@ router.get("/api/admin/events/:eventId", requireAuth, async (req, res): Promise<
       return;
     }
 
-    res.json({ ...event, myRole: member.role });
+    const assignedAdminUser = event.assignedAdminUid
+      ? await findUserById(event.assignedAdminUid)
+      : null;
+    const assignedAdminName = assignedAdminUser
+      ? (assignedAdminUser.nickname ?? assignedAdminUser.displayName)
+      : null;
+
+    res.json({ ...event, myRole: member.role, assignedAdminName });
   } catch (error) {
     console.error("GET /api/admin/events/:eventId failed:", error);
     res.status(500).json({ error: "イベント情報の取得に失敗しました" });
@@ -208,7 +216,8 @@ router.put("/api/admin/events/:eventId", requireAuth, async (req, res): Promise<
   }
 });
 
-// 担当アドミン変更（ownerのみ）
+// 担当アドミン引き継ぎ（owner が自分自身の担当を辞める場合のみ）
+// 条件: 実行者が owner かつ event.assignedAdminUid === uid、引き継ぎ先は admin のみ
 router.put(
   "/api/admin/events/:eventId/assigned-admin",
   requireAuth,
@@ -225,23 +234,34 @@ router.put(
 
       const member = await findOrganizationMember(event.organizationId, uid);
       if (!member || member.role !== "owner") {
-        res.status(403).json({ error: "担当アドミンの変更はオーナーのみ可能です" });
+        res.status(403).json({ error: "この操作はオーナーのみ可能です" });
+        return;
+      }
+
+      // 自分が現在の担当アドミンである場合のみ引き継ぎ可能
+      if (event.assignedAdminUid !== uid) {
+        res.status(403).json({
+          error: "担当アドミンの引き継ぎは、自分自身が担当アドミンのイベントのみ実行できます",
+        });
         return;
       }
 
       const { assignedAdminUid } = req.body as { assignedAdminUid?: unknown };
       if (typeof assignedAdminUid !== "string" || !assignedAdminUid.trim()) {
-        res.status(400).json({ error: "assignedAdminUidを指定してください" });
+        res.status(400).json({ error: "引き継ぎ先を指定してください" });
         return;
       }
 
-      // Verify target is owner or admin of the org
+      if (assignedAdminUid.trim() === uid) {
+        res.status(400).json({ error: "自分自身を引き継ぎ先に指定することはできません" });
+        return;
+      }
+
+      // 引き継ぎ先は admin のみ（owner 不可、user 不可）
       const orgMembers = await findOrganizationMembersWithUsers(event.organizationId);
       const targetMember = orgMembers.find((m) => m.uid === assignedAdminUid.trim());
-      if (!targetMember || (targetMember.role !== "owner" && targetMember.role !== "admin")) {
-        res
-          .status(400)
-          .json({ error: "担当アドミンはこの団体のオーナーまたはアドミンのみ設定できます" });
+      if (!targetMember || targetMember.role !== "admin") {
+        res.status(400).json({ error: "引き継ぎ先はこの団体のアドミンのみ設定できます" });
         return;
       }
 
@@ -249,7 +269,7 @@ router.put(
       res.json(updated);
     } catch (error) {
       console.error("PUT /api/admin/events/:eventId/assigned-admin failed:", error);
-      res.status(500).json({ error: "担当アドミンの変更に失敗しました" });
+      res.status(500).json({ error: "担当アドミンの引き継ぎに失敗しました" });
     }
   },
 );

@@ -1,6 +1,6 @@
 # もうじゅうがりAIこうよ 詳細設計書
 
-最終更新: 2026年6月26日
+最終更新: 2026年7月6日
 
 ## 1. ドキュメント概要
 
@@ -43,7 +43,7 @@ MVPでは、以下を最優先する。
 | 手動調整 | MVPでは必須にしない。未実装でも主要デモは成立する。 |
 | 公開取り消し | `published` を解除して `confirmed` に戻す。参加者画面では結果非表示に戻す。 |
 | 再生成回数 | AIグループ生成が成功した回数を `currentGenerationCount` に加算し、最大3回までとする。 |
-| 担当アドミン変更 | MVPではオーナーのみ変更できる。イベント作成者を初期担当アドミンにする。 |
+| 担当アドミン変更 | 原則変更しない。イベント作成者を担当アドミンとして自動設定する。管理者画面での手動変更UIは提供しない（表示のみ）。アドミン降格時に担当イベントがある場合のみ、引き継ぎ先を選択してバッチ更新する。 |
 
 ---
 
@@ -262,6 +262,32 @@ type OrganizationRole = 'owner' | 'admin' | 'user';
 
 `assignedAdminUid` に設定できるのは、対象団体の `owner` または `admin` のみ。
 
+担当アドミンの決定と変更：
+
+- イベント作成者が自動的に担当アドミンとして設定される。
+- 担当アドミンは原則変更しない。通常時に任意で変更できるUIは提供しない。
+
+**例外1：owner が自分自身の担当を辞める場合**
+
+- API: `PUT /api/admin/events/:eventId/assigned-admin`
+- 条件: 実行者が owner かつ `event.assignedAdminUid === uid`
+- 引き継ぎ先: 同団体の `admin` ロールのみ（owner・user は不可）
+- UI: イベント詳細画面の担当アドミンカードに表示（owner かつ自分が担当の場合のみ）
+- admin がいない場合は実行不可
+
+**例外2：admin を user に降格する際の引き継ぎ**
+
+- オーナーがアドミンを `user` に降格する際、担当イベントが存在する場合は後継者（`successorUid`）の指定が必須となる。後継者は同団体の `owner` または `admin` から選択する。
+- 引き継ぎは Firestore `WriteBatch` を用いて、担当イベントの `assignedAdminUid` 更新とメンバーのロール変更を原子的に実行する。
+- 担当イベントがない場合は、後継者指定なしで即時降格できる。
+
+非担当アドミンの制限（`canOperate = isOwner || isAssignedAdmin`）：
+
+- 団体アドミンであっても担当アドミンではないメンバーは、以下の操作を行えない：AIセットアップ・回答募集開始・グループ生成・確定・公開・公開取り消し。
+- フロントエンドでは操作ボタンを非表示または無効化し、「閲覧専用」であることを明示する。
+- バックエンドでも `requireAssigned = true` のチェックにより 403 を返す。
+- `owner` は担当アドミンでなくても全操作が可能。
+
 ### 6.4 認可ルール
 
 | 操作 | 必要な権限 |
@@ -270,15 +296,19 @@ type OrganizationRole = 'owner' | 'admin' | 'user';
 | 団体情報編集 | owner |
 | ロール変更 | owner |
 | イベント作成 | owner/admin |
-| 担当アドミン変更 | owner |
 | イベント詳細閲覧 | owner/admin |
 | 参加者一覧閲覧 | owner/admin |
+| グループ閲覧 | owner/admin（閲覧専用） |
 | AIセットアップ | owner または assignedAdmin |
 | 質問・基準承認 | owner または assignedAdmin |
 | グループ生成 | owner または assignedAdmin |
 | グループ確定 | owner または assignedAdmin |
 | グループ公開 | owner または assignedAdmin |
 | 公開取り消し | owner または assignedAdmin |
+| 回答募集開始 | owner または assignedAdmin |
+| アドミン降格（担当イベントなし） | owner |
+| アドミン降格（担当イベントあり） | owner（successorUid 必須） |
+| owner が自分の担当アドミンを辞める | owner かつ assignedAdminUid === 自分（引き継ぎ先は admin のみ） |
 | イベント参加 | ログイン済みユーザー |
 | 参加取り消し | 対象イベント参加者 |
 | 再参加 | 対象イベントに参加履歴があるユーザー |
@@ -579,7 +609,7 @@ Cloud Loggingには個人情報や自由記述を出さず、Firestore上のロ�
 | POST | `/api/admin/organizations/:organizationId/events` | owner/admin | イベント作成 |
 | GET | `/api/admin/events/:eventId` | owner/admin | イベント詳細取得 |
 | PUT | `/api/admin/events/:eventId` | owner/assignedAdmin | イベント情報更新 |
-| PUT | `/api/admin/events/:eventId/assigned-admin` | owner | 担当アドミン変更 |
+| PUT | `/api/admin/organizations/:organizationId/members/:uid/role` | owner | ロール変更（admin→user 降格時に担当イベントがあれば successorUid 必須、409 REQUIRES_SUCCESSOR を返す） |
 | GET | `/api/admin/events/:eventId/participants` | owner/admin | 参加者一覧・回答状況取得 |
 | POST | `/api/admin/events/:eventId/participants/:uid/withdraw` | owner/admin | 管理者による参加取り消し（Should） |
 

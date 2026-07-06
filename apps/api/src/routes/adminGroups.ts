@@ -1,6 +1,7 @@
 import { Router } from "express";
 
 import { requireAuth } from "../middleware/auth.js";
+import type { OrganizationRole } from "@mouju/shared";
 import { findEventById, updateEventStatus, incrementGenerationCount } from "../repositories/eventRepository.js";
 import { findOrganizationMember } from "../repositories/organizationRepository.js";
 import { findEventParticipants } from "../repositories/eventParticipantRepository.js";
@@ -34,6 +35,7 @@ async function checkGroupPermission(
   allowed: boolean;
   errorMessage?: string;
   event?: Awaited<ReturnType<typeof findEventById>>;
+  myRole?: OrganizationRole;
 }> {
   const event = await findEventById(eventId);
   if (!event) return { allowed: false, errorMessage: "イベントが見つかりませんでした" };
@@ -59,7 +61,7 @@ async function checkGroupPermission(
     }
   }
 
-  return { allowed: true, event };
+  return { allowed: true, event, myRole: member?.role };
 }
 
 // グループ案生成
@@ -279,14 +281,14 @@ router.get(
     const eventId = String(req.params.eventId);
 
     try {
-      const { allowed, errorMessage, event } = await checkGroupPermission(eventId, uid, false);
+      const { allowed, errorMessage, event, myRole } = await checkGroupPermission(eventId, uid, false);
       if (!allowed || !event) {
         res.status(event === undefined ? 404 : 403).json({ error: errorMessage });
         return;
       }
 
       const groupResults = await getGroupResults(eventId);
-      res.json({ groupResults, event });
+      res.json({ groupResults, event: { ...event, myRole } });
     } catch (error) {
       console.error("GET /api/admin/events/:eventId/groups failed:", error);
       res.status(500).json({ error: "グループ案の取得に失敗しました" });

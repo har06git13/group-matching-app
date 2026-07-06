@@ -1,5 +1,14 @@
 import { auth } from "./firebase";
 
+export class RequiresSuccessorError extends Error {
+  assignedEventCount: number;
+  constructor(message: string, assignedEventCount: number) {
+    super(message);
+    this.name = "RequiresSuccessorError";
+    this.assignedEventCount = assignedEventCount;
+  }
+}
+
 async function getIdToken(): Promise<string> {
   const user = auth.currentUser;
   if (!user) throw new Error("ログインが必要です");
@@ -68,16 +77,37 @@ export const apiClient = {
       `/api/admin/organizations/${organizationId}/members`,
     ),
 
-  updateMemberRole: (
+  updateMemberRole: async (
     organizationId: string,
     targetUid: string,
     role: import("@mouju/shared").OrganizationRole,
-  ) =>
-    request<import("@mouju/shared").OrganizationMember>(
+    successorUid?: string,
+  ): Promise<import("@mouju/shared").OrganizationMember> => {
+    const token = await getIdToken();
+    const res = await fetch(
       `/api/admin/organizations/${organizationId}/members/${targetUid}/role`,
       {
         method: "PUT",
-        body: JSON.stringify({ role }),
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(successorUid ? { role, successorUid } : { role }),
+      },
+    );
+    const body = await res.json().catch(() => ({})) as { error?: string; code?: string; assignedEventCount?: number };
+    if (!res.ok) {
+      if (res.status === 409 && body.code === "REQUIRES_SUCCESSOR") {
+        throw new RequiresSuccessorError(body.error ?? "引き継ぎ先が必要です", body.assignedEventCount ?? 0);
+      }
+      throw new Error(body.error ?? `HTTP ${res.status}`);
+    }
+    return body as import("@mouju/shared").OrganizationMember;
+  },
+
+  addOrganizationAdmin: (organizationId: string, email: string) =>
+    request<{ outcome: "added" | "upgraded" | "already_admin" | "already_owner"; member: import("@mouju/shared").OrganizationMember }>(
+      `/api/admin/organizations/${organizationId}/admins`,
+      {
+        method: "POST",
+        body: JSON.stringify({ email }),
       },
     ),
 
@@ -107,8 +137,14 @@ export const apiClient = {
     ),
 
   getAdminEvent: (eventId: string) =>
-    request<import("@mouju/shared").Event & { myRole: import("@mouju/shared").OrganizationRole }>(
+    request<import("@mouju/shared").Event & { myRole: import("@mouju/shared").OrganizationRole; assignedAdminName: string | null }>(
       `/api/admin/events/${eventId}`,
+    ),
+
+  resignAssignedAdmin: (eventId: string, successorAdminUid: string) =>
+    request<import("@mouju/shared").Event>(
+      `/api/admin/events/${eventId}/assigned-admin`,
+      { method: "PUT", body: JSON.stringify({ assignedAdminUid: successorAdminUid }) },
     ),
 
   updateAdminEvent: (
@@ -236,7 +272,7 @@ export const apiClient = {
   getAdminGroups: (eventId: string) =>
     request<{
       groupResults: import("@mouju/shared").GroupResult[];
-      event: import("@mouju/shared").Event;
+      event: import("@mouju/shared").Event & { myRole: import("@mouju/shared").OrganizationRole };
     }>(`/api/admin/events/${eventId}/groups`),
 
   confirmGroup: (eventId: string, groupResultId: string) =>

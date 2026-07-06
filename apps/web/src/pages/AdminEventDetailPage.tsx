@@ -5,11 +5,11 @@ import { signOut, signInWithCustomToken } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
-import type { Event, OrganizationRole } from "@mouju/shared";
+import type { Event, OrganizationMemberWithUser, OrganizationRole } from "@mouju/shared";
 import LoadingPage from "../components/LoadingPage";
 import styles from "./AdminEventDetailPage.module.css";
 
-type EventWithRole = Event & { myRole: OrganizationRole };
+type EventWithRole = Event & { myRole: OrganizationRole; assignedAdminName: string | null };
 
 type DemoUser = { uid: string; email: string; nickname: string };
 
@@ -137,6 +137,15 @@ export default function AdminEventDetailPage() {
   const [isStartingCollect, setIsStartingCollect] = useState(false);
   const [collectError, setCollectError] = useState("");
 
+  // 担当アドミン引き継ぎ（owner が自分の担当を辞める場合のみ）
+  const [adminCandidates, setAdminCandidates] = useState<OrganizationMemberWithUser[]>([]);
+  const [selectedResignSuccessor, setSelectedResignSuccessor] = useState("");
+  const [isResigning, setIsResigning] = useState(false);
+  const [resignError, setResignError] = useState("");
+  const [resignSuccess, setResignSuccess] = useState("");
+
+  const myUid = authState.status === "authenticated" ? authState.user.uid : null;
+
   useEffect(() => {
     if (authState.status !== "authenticated" || !eventId) return;
 
@@ -161,9 +170,37 @@ export default function AdminEventDetailPage() {
       .finally(() => setIsLoading(false));
   }, [authState.status, eventId]);
 
+  // owner かつ自分が担当アドミンの場合のみ、引き継ぎ候補（admin のみ）を取得
+  useEffect(() => {
+    if (!event || event.myRole !== "owner" || event.assignedAdminUid !== myUid) return;
+    apiClient
+      .getOrganizationMembers(event.organizationId)
+      .then((members) => setAdminCandidates(members.filter((m) => m.role === "admin")))
+      .catch(() => setAdminCandidates([]));
+  }, [event?.eventId]);
+
   const handleLogout = async () => {
     await signOut(auth);
     navigate("/");
+  };
+
+  const handleResign = async () => {
+    if (!event || !selectedResignSuccessor) return;
+    setIsResigning(true);
+    setResignError("");
+    setResignSuccess("");
+    try {
+      await apiClient.resignAssignedAdmin(event.eventId, selectedResignSuccessor);
+      const updated = await apiClient.getAdminEvent(event.eventId);
+      setEvent(updated);
+      setResignSuccess("担当アドミンを引き継ぎました");
+      setSelectedResignSuccessor("");
+      setAdminCandidates([]);
+    } catch (err) {
+      setResignError(err instanceof Error ? err.message : "引き継ぎに失敗しました");
+    } finally {
+      setIsResigning(false);
+    }
   };
 
   const handleCopyEventId = async () => {
@@ -223,6 +260,10 @@ export default function AdminEventDetailPage() {
 
   const statusLabel = STATUS_LABELS[event.status] ?? event.status;
   const statusClass = styles[`status_${event.status}`] ?? styles.status_draft;
+
+  const isOwner = event.myRole === "owner";
+  const isAssignedAdmin = myUid !== null && event.assignedAdminUid === myUid;
+  const canOperate = isOwner || isAssignedAdmin;
 
   return (
     <div className={styles.page}>
@@ -306,10 +347,66 @@ export default function AdminEventDetailPage() {
             <p className={styles.cardTitle}>イベントの目的</p>
             <p className={styles.purposeText}>{event.purpose}</p>
           </div>
+
+          {/* 担当アドミン */}
+          <div className={`${styles.card} ${styles.cardFullWidth}`}>
+            <p className={styles.cardTitle}>担当アドミン</p>
+            {isAssignedAdmin ? (
+              <p className={styles.assignedAdminInfo}>あなた（{event.assignedAdminName ?? "担当アドミン"}）がこのイベントの担当アドミンです</p>
+            ) : (
+              <p className={styles.assignedAdminInfo}>
+                {event.assignedAdminName ?? "担当アドミン"}
+                {canOperate ? "" : "（閲覧専用）"}
+              </p>
+            )}
+            <p className={styles.assignedAdminNote}>担当アドミンは通常変更できません</p>
+
+            {/* owner かつ自分が担当アドミンの場合のみ：引き継ぎUI */}
+            {isOwner && isAssignedAdmin && !resignSuccess && (
+              <div className={styles.resignSection}>
+                <p className={styles.resignTitle}>担当アドミンを引き継ぐ</p>
+                {adminCandidates.length === 0 ? (
+                  <p className={styles.resignNoCandidate}>
+                    引き継ぎ可能なアドミンがいません。先にアドミンを追加してください。
+                  </p>
+                ) : (
+                  <>
+                    <div className={styles.resignRow}>
+                      <select
+                        className={styles.resignSelect}
+                        value={selectedResignSuccessor}
+                        onChange={(e) => {
+                          setSelectedResignSuccessor(e.target.value);
+                          setResignError("");
+                        }}
+                        disabled={isResigning}
+                      >
+                        <option value="">引き継ぎ先を選択してください</option>
+                        {adminCandidates.map((m) => (
+                          <option key={m.uid} value={m.uid}>
+                            {m.userNickname ?? m.userDisplayName}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        className={styles.resignButton}
+                        onClick={handleResign}
+                        disabled={isResigning || !selectedResignSuccessor}
+                      >
+                        {isResigning ? "処理中..." : "引き継ぐ"}
+                      </button>
+                    </div>
+                    {resignError && <p className={styles.resignError}>{resignError}</p>}
+                  </>
+                )}
+              </div>
+            )}
+            {resignSuccess && <p className={styles.resignSuccessNote}>{resignSuccess}</p>}
+          </div>
         </div>
 
-        {/* setup_approved 時：回答募集開始 */}
-        {event.status === "setup_approved" && (
+        {/* setup_approved 時：回答募集開始（canOperate のみ） */}
+        {event.status === "setup_approved" && canOperate && (
           <section className={styles.navSection}>
             <p className={styles.navSectionTitle}>次のステップ</p>
             <p style={{ fontSize: "14px", color: "#64748B", margin: "0 0 12px" }}>
@@ -351,20 +448,29 @@ export default function AdminEventDetailPage() {
               <span className={styles.navCardDesc}>参加者一覧・回答状況を確認</span>
             </Link>
 
-            <Link
-              to={`/admin/events/${event.eventId}/setup`}
-              className={styles.navCard}
-            >
-              <span className={styles.navCardTitle}>AIセットアップ</span>
-              <span className={styles.navCardDesc}>質問・グループ分け基準をAIが提案</span>
-            </Link>
+            {canOperate ? (
+              <Link
+                to={`/admin/events/${event.eventId}/setup`}
+                className={styles.navCard}
+              >
+                <span className={styles.navCardTitle}>AIセットアップ</span>
+                <span className={styles.navCardDesc}>質問・グループ分け基準をAIが提案</span>
+              </Link>
+            ) : (
+              <div className={styles.navCardDisabled}>
+                <span className={styles.navCardDisabledTitle}>AIセットアップ</span>
+                <span className={styles.navCardDisabledDesc}>担当アドミンのみ操作できます</span>
+              </div>
+            )}
 
             <Link
               to={`/admin/events/${event.eventId}/groups`}
               className={styles.navCard}
             >
-              <span className={styles.navCardTitle}>グループ生成</span>
-              <span className={styles.navCardDesc}>AIがグループ案を提案・管理</span>
+              <span className={styles.navCardTitle}>グループ生成・管理</span>
+              <span className={styles.navCardDesc}>
+                {canOperate ? "AIがグループ案を提案・管理" : "グループ案を閲覧（閲覧専用）"}
+              </span>
             </Link>
           </div>
         </section>

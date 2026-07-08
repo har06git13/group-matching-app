@@ -7,6 +7,7 @@ import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import type { Event, EventQuestion, GroupingCriteria, OrganizationRole, QuestionType } from "@mouju/shared";
 import LoadingPage from "../components/LoadingPage";
+import Header from "../components/Header";
 import styles from "./AdminEventSetupPage.module.css";
 
 type EventWithRole = Event & { myRole: OrganizationRole };
@@ -184,13 +185,11 @@ export default function AdminEventSetupPage() {
 
   if (pageError) {
     return (
-      <div className={styles.page}>
-        <header className={styles.header}>
-          <Link to="/admin" className={styles.logo}>もうじゅうがりAIこうよ</Link>
-          <button className={styles.logoutButton} onClick={handleLogout}>ログアウト</button>
-        </header>
-        <main className={styles.main}>
+      <div className={`${styles.page} bg-texture-admin`}>
+        <Header homeHref="/admin" onLogout={handleLogout} badge="管理者" />
+        <main className={`${styles.main} fade-in-up`}>
           <div className={styles.errorCard}>
+            <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorCardDeco} />
             <p className={styles.errorMessage}>{pageError}</p>
             <Link to={`/admin/events/${eventId}`} className={styles.secondaryButton}>
               イベント詳細へ戻る
@@ -205,12 +204,9 @@ export default function AdminEventSetupPage() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <Link to="/home" className={styles.logo}>もうじゅうがりAIこうよ</Link>
-        <button className={styles.logoutButton} onClick={handleLogout}>ログアウト</button>
-      </header>
+      <Header homeHref="/home" onLogout={handleLogout} badge="管理者" />
 
-      <main className={styles.main}>
+      <main className={`${styles.main} fade-in-up`}>
         <div className={styles.breadcrumb}>
           <Link to="/admin" className={styles.breadcrumbLink}>管理者トップ</Link>
           <span className={styles.breadcrumbSep}>/</span>
@@ -220,6 +216,10 @@ export default function AdminEventSetupPage() {
         </div>
 
         <div className={styles.pageHeader}>
+          <span className={styles.pageKicker}>
+            <img src="/assets/icons/icon_strategy_map.svg" alt="" className={styles.kickerIcon} />
+            作戦会議
+          </span>
           <h1 className={styles.pageTitle}>AIセットアップ</h1>
           <p className={styles.pageDesc}>
             イベントの目的や参加者層をもとに、AIが質問項目とグループ分け基準を提案します。
@@ -248,10 +248,15 @@ export default function AdminEventSetupPage() {
         {/* Step 1: 情報入力 */}
         {step === "input" && (
           <div className={styles.card}>
-            <h2 className={styles.cardTitle}>イベント情報の入力</h2>
-            <p className={styles.cardDesc}>
-              AIへの入力情報です。詳しく書くほど、より適切な提案が得られます。
-            </p>
+            <div className={styles.cardHeaderRow}>
+              <div>
+                <h2 className={styles.cardTitle}>イベント情報の入力</h2>
+                <p className={styles.cardDesc}>
+                  AIへの入力情報です。詳しく書くほど、より適切な提案が得られます。
+                </p>
+              </div>
+              <img src="/assets/decorations/deco_compass.png" alt="" className={styles.cardDeco} />
+            </div>
 
             <div className={styles.infoBox}>
               <p className={styles.infoLabel}>イベント名</p>
@@ -325,7 +330,7 @@ export default function AdminEventSetupPage() {
 
             <div className={styles.formActions}>
               <button
-                className={styles.primaryButton}
+                className={`${styles.primaryButton} hover-lift`}
                 onClick={handleRunAi}
                 disabled={
                   isRunningAi ||
@@ -338,12 +343,20 @@ export default function AdminEventSetupPage() {
               </button>
               {isRunningAi && (
                 <p className={styles.aiWaitNote}>
+                  <img
+                    src="/assets/icons/icon_paw_loading.svg"
+                    alt=""
+                    className={`${styles.waitIcon} ${styles.spinIcon}`}
+                  />
                   AIが分析しています。30秒〜1分程度かかる場合があります。しばらくお待ちください。
                 </p>
               )}
               {actionError && (
                 <>
-                  <p className={styles.actionError}>{actionError}</p>
+                  <p className={styles.actionError}>
+                    <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorIcon} />
+                    {actionError}
+                  </p>
                   <p className={styles.retryHint}>もう一度「AIに提案してもらう」を押してお試しください。</p>
                 </>
               )}
@@ -354,9 +367,22 @@ export default function AdminEventSetupPage() {
         {/* Step 2: AI提案の確認 */}
         {step === "proposal" && (
           <>
+            <div className={styles.proposalIntro}>
+              <img src="/assets/decorations/deco_tablet.png" alt="" className={styles.proposalIntroDeco} />
+              <div>
+                <h2 className={styles.proposalIntroTitle}>AIからの作戦案</h2>
+                <p className={styles.proposalIntroDesc}>
+                  回答内容をもとに、AIがグループ分けの観点を整理しました。公開前に内容をご確認ください。
+                </p>
+              </div>
+            </div>
+
             {notes.length > 0 && (
               <div className={styles.notesCard}>
-                <p className={styles.notesTitle}>AIからのアドバイス</p>
+                <p className={styles.notesTitle}>
+                  <img src="/assets/icons/icon_sparkle_message.svg" alt="" className={styles.notesIcon} />
+                  AIからのアドバイス
+                </p>
                 <ul className={styles.notesList}>
                   {notes.map((note, i) => (
                     <li key={i} className={styles.notesItem}>{note}</li>
@@ -367,6 +393,7 @@ export default function AdminEventSetupPage() {
 
             <div className={styles.card}>
               <div className={styles.cardHeader}>
+                <img src="/assets/icons/icon_ai_bot.svg" alt="" className={styles.cardHeaderIcon} />
                 <h2 className={styles.cardTitle}>質問項目の提案</h2>
                 <span className={styles.badge}>{questions.length}件</span>
               </div>
@@ -396,6 +423,7 @@ export default function AdminEventSetupPage() {
 
             <div className={styles.card}>
               <div className={styles.cardHeader}>
+                <img src="/assets/icons/icon_balance.svg" alt="" className={styles.cardHeaderIcon} />
                 <h2 className={styles.cardTitle}>グループ分け基準の提案</h2>
                 <span className={styles.badge}>{criteria.length}件</span>
               </div>
@@ -416,7 +444,12 @@ export default function AdminEventSetupPage() {
               </div>
             </div>
 
-            {actionError && <p className={styles.actionError}>{actionError}</p>}
+            {actionError && (
+              <p className={styles.actionError}>
+                <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorIcon} />
+                {actionError}
+              </p>
+            )}
 
             <div className={styles.proposalActions}>
               <button className={styles.secondaryButton} onClick={() => setStep("input")}>
@@ -426,7 +459,7 @@ export default function AdminEventSetupPage() {
                 内容を編集する
               </button>
               <button
-                className={styles.primaryButton}
+                className={`${styles.primaryButton} hover-lift`}
                 onClick={handleApprove}
                 disabled={isApproving}
               >
@@ -572,14 +605,19 @@ export default function AdminEventSetupPage() {
               ))}
             </section>
 
-            {actionError && <p className={styles.actionError}>{actionError}</p>}
+            {actionError && (
+              <p className={styles.actionError}>
+                <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorIcon} />
+                {actionError}
+              </p>
+            )}
 
             <div className={styles.proposalActions}>
               <button className={styles.secondaryButton} onClick={() => setStep("proposal")}>
                 キャンセル
               </button>
               <button
-                className={styles.primaryButton}
+                className={`${styles.primaryButton} hover-lift`}
                 onClick={handleSaveEdit}
                 disabled={isSaving}
               >
@@ -592,7 +630,7 @@ export default function AdminEventSetupPage() {
         {/* Step 3: 承認完了 */}
         {step === "done" && (
           <div className={styles.doneCard}>
-            <div className={styles.doneIcon}>✓</div>
+            <img src="/assets/decorations/deco_flag.png" alt="" className={styles.doneDeco} />
             <h2 className={styles.doneTitle}>承認が完了しました</h2>
             <p className={styles.doneDesc}>
               質問項目とグループ分け基準が承認されました。
@@ -614,7 +652,7 @@ export default function AdminEventSetupPage() {
 
             <div className={styles.doneActions}>
               <button
-                className={styles.primaryButton}
+                className={`${styles.primaryButton} hover-lift`}
                 onClick={handleCollectAnswers}
                 disabled={isStartingCollect}
               >

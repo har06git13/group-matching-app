@@ -6,6 +6,7 @@ import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import LoadingPage from "../components/LoadingPage";
+import Header from "../components/Header";
 import styles from "./NewOrganizationPage.module.css";
 
 export default function NewOrganizationPage() {
@@ -52,17 +53,10 @@ export default function NewOrganizationPage() {
   }
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <Link to="/home" className={styles.logo}>
-          もうじゅうがりAIこうよ
-        </Link>
-        <button className={styles.logoutButton} onClick={handleLogout}>
-          ログアウト
-        </button>
-      </header>
+    <div className={`${styles.page} bg-texture-admin`}>
+      <Header homeHref="/home" onLogout={handleLogout} badge="管理者" />
 
-      <main className={styles.main}>
+      <main className={`${styles.main} fade-in-up`}>
         <div className={styles.breadcrumb}>
           <Link to="/home" className={styles.breadcrumbLink}>
             ホーム
@@ -101,6 +95,7 @@ export default function NewOrganizationPage() {
 
             {submitError && (
               <div className={styles.errorAlert}>
+                <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorAlertIcon} />
                 <p>{submitError}</p>
               </div>
             )}

@@ -1,36 +1,10 @@
 .page {
   min-height: 100vh;
   background-color: #FBFAFD;
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 32px;
-  background: #FFFFFF;
-  border-bottom: 1px solid #E8E6F0;
-}
-
-.logo {
-  font-size: 16px;
-  font-weight: 700;
-  color: #5961D8;
-  text-decoration: none;
-}
-
-.logoutButton {
-  font-size: 14px;
-  color: #6B7285;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 8px;
-}
-
-.logoutButton:hover {
-  background-color: #F4F2F8;
+  background-image:
+    radial-gradient(circle at top right, rgba(236, 235, 255, 0.6), transparent 45%),
+    radial-gradient(circle at bottom left, rgba(244, 226, 200, 0.35), transparent 40%);
+  background-attachment: fixed;
 }
 
 .main {
@@ -66,6 +40,24 @@
 
 .pageHeader {
   margin-bottom: 32px;
+}
+
+.pageKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #5961D8;
+  background: #ECEBFF;
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.kickerIcon {
+  width: 14px;
+  height: 14px;
 }
 
 .pageTitle {
@@ -157,6 +149,27 @@
   align-items: center;
   gap: 12px;
   margin-bottom: 8px;
+}
+
+.cardHeaderIcon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.cardHeaderRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cardDeco {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .cardTitle {
@@ -369,6 +382,9 @@
 
 /* エラー・AI待機 */
 .actionError {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   font-size: 14px;
   color: #E46A6A;
   background: #FFF5F5;
@@ -377,17 +393,87 @@
   margin-top: 16px;
 }
 
+.errorIcon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.errorCardDeco {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  margin: 0 auto 12px;
+  display: block;
+}
+
 .aiWaitNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 13px;
   color: #6B7285;
   margin: 10px 0 0;
   line-height: 1.6;
 }
 
+.waitIcon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.spinIcon {
+  animation: spin 2.2s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .retryHint {
   font-size: 13px;
   color: #6B7285;
   margin: 4px 0 0;
+}
+
+/* AI提案の導入ブロック */
+.proposalIntro {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: linear-gradient(135deg, #ECEBFF 0%, #FBFAFD 100%);
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin-bottom: 20px;
+}
+
+.proposalIntroDeco {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.proposalIntroTitle {
+  font-size: 16px;
+  font-weight: 700;
+  color: #283142;
+  margin: 0 0 4px;
+}
+
+.proposalIntroDesc {
+  font-size: 13px;
+  color: #6B7285;
+  margin: 0;
+  line-height: 1.6;
 }
 
 /* AI提案カード */
@@ -399,10 +485,20 @@
 }
 
 .notesTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
   font-weight: 700;
   color: #7A5B2E;
   margin: 0 0 10px;
+}
+
+.notesIcon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .notesList {
@@ -586,18 +682,12 @@
   box-shadow: 0 2px 8px rgba(108, 99, 183, 0.08);
 }
 
-.doneIcon {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: #ECEBFF;
-  color: #7C83FD;
-  font-size: 24px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.doneDeco {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
   margin: 0 auto 20px;
+  display: block;
 }
 
 .doneTitle {
@@ -673,15 +763,15 @@
 }
 
 @media (max-width: 640px) {
-  .header {
-    padding: 12px 16px;
-  }
-
   .main {
     padding: 24px 16px;
   }
 
   .stepLabel {
+    display: none;
+  }
+
+  .cardDeco {
     display: none;
   }
 

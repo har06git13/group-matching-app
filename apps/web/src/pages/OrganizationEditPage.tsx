@@ -6,6 +6,7 @@ import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import LoadingPage from "../components/LoadingPage";
+import Header from "../components/Header";
 import styles from "./OrganizationEditPage.module.css";
 
 export default function OrganizationEditPage() {
@@ -71,17 +72,11 @@ export default function OrganizationEditPage() {
 
   if (fetchError) {
     return (
-      <div className={styles.page}>
-        <header className={styles.header}>
-          <Link to="/admin" className={styles.logo}>
-            もうじゅうがりAIこうよ
-          </Link>
-          <button className={styles.logoutButton} onClick={handleLogout}>
-            ログアウト
-          </button>
-        </header>
-        <main className={styles.main}>
+      <div className={`${styles.page} bg-texture-admin`}>
+        <Header homeHref="/admin" onLogout={handleLogout} badge="管理者" />
+        <main className={`${styles.main} fade-in-up`}>
           <div className={styles.errorCard}>
+            <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorCardDeco} />
             <p className={styles.errorMessage}>{fetchError}</p>
             <Link
               to={`/admin/organizations/${organizationId}`}
@@ -97,16 +92,9 @@ export default function OrganizationEditPage() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <Link to="/home" className={styles.logo}>
-          もうじゅうがりAIこうよ
-        </Link>
-        <button className={styles.logoutButton} onClick={handleLogout}>
-          ログアウト
-        </button>
-      </header>
+      <Header homeHref="/home" onLogout={handleLogout} badge="管理者" />
 
-      <main className={styles.main}>
+      <main className={`${styles.main} fade-in-up`}>
         <div className={styles.breadcrumb}>
           <Link to="/admin" className={styles.breadcrumbLink}>
             管理者トップ
@@ -148,6 +136,7 @@ export default function OrganizationEditPage() {
 
             {submitError && (
               <div className={styles.errorAlert}>
+                <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorAlertIcon} />
                 <p>{submitError}</p>
               </div>
             )}

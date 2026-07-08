@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import LoadingPage from "../components/LoadingPage";
+import Header from "../components/Header";
 import styles from "./ParticipantResultPage.module.css";
 
 type ResultData = {
@@ -54,15 +55,15 @@ export default function ParticipantResultPage() {
 
   if (error) {
     return (
-      <div className={styles.page}>
-        <header className={styles.header}>
-          <Link to="/home" className={styles.logo}>
-            もうじゅうがりAIこうよ
-          </Link>
-        </header>
-        <main className={styles.main}>
+      <div className={`${styles.page} bg-texture-participant`}>
+        <Header homeHref="/home" />
+        <main className={`${styles.main} fade-in-up`}>
           <div className={styles.notReadyCard}>
-            <div className={styles.notReadyIcon}>🌿</div>
+            <img
+              src="/assets/decorations/deco_paw_print.png"
+              alt=""
+              className={styles.notReadyIcon}
+            />
             <h1 className={styles.notReadyTitle}>結果の準備中です</h1>
             <p className={styles.notReadyDesc}>{error}</p>
             <Link to="/home" className={styles.backLink}>
@@ -77,17 +78,14 @@ export default function ParticipantResultPage() {
   if (!result) return null;
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <Link to="/home" className={styles.logo}>
-          もうじゅうがりAIこうよ
-        </Link>
-      </header>
+    <div className={`${styles.page} bg-texture-participant`}>
+      <Header homeHref="/home" />
 
-      <main className={styles.main}>
+      <main className={`${styles.main} fade-in-up`}>
         <p className={styles.eventTitle}>{result.eventTitle}</p>
 
         <div className={styles.heroCard}>
+          <img src="/assets/icons/icon_team_badge.svg" alt="" className={styles.heroIcon} />
           <p className={styles.heroLabel}>あなたのグループ</p>
           <h1 className={styles.groupName}>{result.group.groupName}</h1>
           <div className={styles.memberBadges}>
@@ -116,7 +114,11 @@ export default function ParticipantResultPage() {
             <ul className={styles.startersList}>
               {result.group.conversationStarters.map((s, i) => (
                 <li key={i} className={styles.starterItem}>
-                  <span className={styles.starterBullet}>💬</span>
+                  <img
+                    src="/assets/icons/icon_sparkle_message.svg"
+                    alt=""
+                    className={styles.starterBullet}
+                  />
                   <span>{s}</span>
                 </li>
               ))}

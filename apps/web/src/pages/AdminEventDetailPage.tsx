@@ -7,6 +7,7 @@ import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import type { Event, OrganizationMemberWithUser, OrganizationRole } from "@mouju/shared";
 import LoadingPage from "../components/LoadingPage";
+import Header from "../components/Header";
 import styles from "./AdminEventDetailPage.module.css";
 
 type EventWithRole = Event & { myRole: OrganizationRole; assignedAdminName: string | null };
@@ -235,17 +236,11 @@ export default function AdminEventDetailPage() {
 
   if (error) {
     return (
-      <div className={styles.page}>
-        <header className={styles.header}>
-          <Link to="/admin" className={styles.logo}>
-            もうじゅうがりAIこうよ
-          </Link>
-          <button className={styles.logoutButton} onClick={handleLogout}>
-            ログアウト
-          </button>
-        </header>
-        <main className={styles.main}>
+      <div className={`${styles.page} bg-texture-admin`}>
+        <Header homeHref="/admin" onLogout={handleLogout} badge="管理者" />
+        <main className={`${styles.main} fade-in-up`}>
           <div className={styles.errorCard}>
+            <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorCardDeco} />
             <p className={styles.errorMessage}>{error}</p>
             <Link to="/admin" className={styles.secondaryButton}>
               管理者トップへ戻る
@@ -267,16 +262,9 @@ export default function AdminEventDetailPage() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <Link to="/home" className={styles.logo}>
-          もうじゅうがりAIこうよ
-        </Link>
-        <button className={styles.logoutButton} onClick={handleLogout}>
-          ログアウト
-        </button>
-      </header>
+      <Header homeHref="/home" onLogout={handleLogout} badge="管理者" />
 
-      <main className={styles.main}>
+      <main className={`${styles.main} fade-in-up`}>
         <div className={styles.breadcrumb}>
           <Link to="/admin" className={styles.breadcrumbLink}>
             管理者トップ
@@ -442,8 +430,9 @@ export default function AdminEventDetailPage() {
           <div className={styles.navGrid}>
             <Link
               to={`/admin/events/${event.eventId}/participants`}
-              className={styles.navCard}
+              className={`${styles.navCard} hover-lift`}
             >
+              <img src="/assets/icons/icon_participant_form.svg" alt="" className={styles.navCardIcon} />
               <span className={styles.navCardTitle}>参加者管理</span>
               <span className={styles.navCardDesc}>参加者一覧・回答状況を確認</span>
             </Link>
@@ -451,8 +440,9 @@ export default function AdminEventDetailPage() {
             {canOperate ? (
               <Link
                 to={`/admin/events/${event.eventId}/setup`}
-                className={styles.navCard}
+                className={`${styles.navCard} hover-lift`}
               >
+                <img src="/assets/icons/icon_strategy_map.svg" alt="" className={styles.navCardIcon} />
                 <span className={styles.navCardTitle}>AIセットアップ</span>
                 <span className={styles.navCardDesc}>質問・グループ分け基準をAIが提案</span>
               </Link>
@@ -465,8 +455,9 @@ export default function AdminEventDetailPage() {
 
             <Link
               to={`/admin/events/${event.eventId}/groups`}
-              className={styles.navCard}
+              className={`${styles.navCard} hover-lift`}
             >
+              <img src="/assets/icons/icon_group_cards.svg" alt="" className={styles.navCardIcon} />
               <span className={styles.navCardTitle}>グループ生成・管理</span>
               <span className={styles.navCardDesc}>
                 {canOperate ? "AIがグループ案を提案・管理" : "グループ案を閲覧（閲覧専用）"}

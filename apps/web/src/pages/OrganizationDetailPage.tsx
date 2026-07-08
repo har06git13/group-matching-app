@@ -7,6 +7,7 @@ import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import type { Organization, OrganizationRole, Event } from "@mouju/shared";
 import LoadingPage from "../components/LoadingPage";
+import Header from "../components/Header";
 import styles from "./OrganizationDetailPage.module.css";
 
 type OrgWithRole = Organization & { myRole: OrganizationRole };
@@ -61,17 +62,11 @@ export default function OrganizationDetailPage() {
 
   if (error) {
     return (
-      <div className={styles.page}>
-        <header className={styles.header}>
-          <Link to="/admin" className={styles.logo}>
-            もうじゅうがりAIこうよ
-          </Link>
-          <button className={styles.logoutButton} onClick={handleLogout}>
-            ログアウト
-          </button>
-        </header>
-        <main className={styles.main}>
+      <div className={`${styles.page} bg-texture-admin`}>
+        <Header homeHref="/admin" onLogout={handleLogout} badge="管理者" />
+        <main className={`${styles.main} fade-in-up`}>
           <div className={styles.errorCard}>
+            <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorCardDeco} />
             <p className={styles.errorMessage}>{error}</p>
             <Link to="/admin" className={styles.secondaryButton}>
               管理者トップへ戻る
@@ -88,16 +83,9 @@ export default function OrganizationDetailPage() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <Link to="/home" className={styles.logo}>
-          もうじゅうがりAIこうよ
-        </Link>
-        <button className={styles.logoutButton} onClick={handleLogout}>
-          ログアウト
-        </button>
-      </header>
+      <Header homeHref="/home" onLogout={handleLogout} badge="管理者" />
 
-      <main className={styles.main}>
+      <main className={`${styles.main} fade-in-up`}>
         <div className={styles.breadcrumb}>
           <Link to="/admin" className={styles.breadcrumbLink}>
             管理者トップ
@@ -150,6 +138,7 @@ export default function OrganizationDetailPage() {
 
           {events.length === 0 ? (
             <div className={styles.emptyCard}>
+              <img src="/assets/decorations/deco_flag.png" alt="" className={styles.emptyCardDeco} />
               <p className={styles.emptyText}>まだイベントがありません</p>
               <p className={styles.emptySubText}>
                 「イベントを作成」からはじめましょう
@@ -161,7 +150,7 @@ export default function OrganizationDetailPage() {
                 <Link
                   key={ev.eventId}
                   to={`/admin/events/${ev.eventId}`}
-                  className={styles.eventCard}
+                  className={`${styles.eventCard} hover-lift`}
                 >
                   <div className={styles.eventCardMain}>
                     <span className={styles.eventTitle}>{ev.title}</span>

@@ -1,36 +1,10 @@
 .page {
   min-height: 100vh;
   background-color: #FBFAFD;
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 32px;
-  background: #FFFFFF;
-  border-bottom: 1px solid #E8E6F0;
-}
-
-.logo {
-  font-size: 16px;
-  font-weight: 700;
-  color: #5961D8;
-  text-decoration: none;
-}
-
-.logoutButton {
-  font-size: 14px;
-  color: #6B7285;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 8px;
-}
-
-.logoutButton:hover {
-  background-color: #F4F2F8;
+  background-image:
+    radial-gradient(circle at top right, rgba(236, 235, 255, 0.6), transparent 45%),
+    radial-gradient(circle at bottom left, rgba(244, 226, 200, 0.35), transparent 40%);
+  background-attachment: fixed;
 }
 
 .main {
@@ -231,6 +205,9 @@
 }
 
 .globalError {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   padding: 12px 16px;
   background: rgba(228, 106, 106, 0.1);
   border: 1px solid rgba(228, 106, 106, 0.3);
@@ -238,6 +215,13 @@
   color: #E46A6A;
   font-size: 14px;
   margin-bottom: 20px;
+}
+
+.errorIcon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .loadingPage {
@@ -254,10 +238,6 @@
 }
 
 @media (max-width: 640px) {
-  .header {
-    padding: 12px 16px;
-  }
-
   .main {
     padding: 24px 16px;
   }

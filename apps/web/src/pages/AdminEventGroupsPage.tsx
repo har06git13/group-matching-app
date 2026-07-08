@@ -193,9 +193,8 @@ export default function AdminEventGroupsPage() {
   const remainingGenerations = event.maxGenerationCount - event.currentGenerationCount;
   const canGenerate = event.status !== "published" && remainingGenerations > 0;
 
-  const isOwner = event.myRole === "owner";
   const isAssignedAdmin = myUid !== null && event.assignedAdminUid === myUid;
-  const canOperate = isOwner || isAssignedAdmin;
+  const canOperate = isAssignedAdmin;
 
   const draftResults = groupResults.filter((r) => r.status === "draft");
   const latestDraft = draftResults.length > 0 ? draftResults[draftResults.length - 1] : null;
@@ -276,7 +275,7 @@ export default function AdminEventGroupsPage() {
               {isGenerating ? "生成中..." : latestDraft ? "グループ案を再生成する" : "グループ案を生成する"}
             </button>
           ) : (
-            <p className={styles.viewOnlyNote}>グループ生成はオーナーまたは担当アドミンのみ操作できます</p>
+            <p className={styles.viewOnlyNote}>グループ生成は担当アドミンのみ操作できます</p>
           )}
 
           {isGenerating && (
@@ -414,7 +413,7 @@ export default function AdminEventGroupsPage() {
                   </p>
                 </>
               ) : (
-                <p className={styles.viewOnlyNote}>確定・公開はオーナーまたは担当アドミンのみ操作できます</p>
+                <p className={styles.viewOnlyNote}>確定・公開は担当アドミンのみ操作できます</p>
               )}
             </div>
           </section>
@@ -485,7 +484,7 @@ export default function AdminEventGroupsPage() {
                   </p>
                 </>
               ) : (
-                <p className={styles.viewOnlyNote}>公開はオーナーまたは担当アドミンのみ操作できます</p>
+                <p className={styles.viewOnlyNote}>公開は担当アドミンのみ操作できます</p>
               )}
             </div>
           </section>
@@ -556,7 +555,7 @@ export default function AdminEventGroupsPage() {
                   </p>
                 </>
               ) : (
-                <p className={styles.viewOnlyNote}>公開取り消しはオーナーまたは担当アドミンのみ操作できます</p>
+                <p className={styles.viewOnlyNote}>公開取り消しは担当アドミンのみ操作できます</p>
               )}
             </div>
           </section>

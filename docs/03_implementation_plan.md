@@ -383,7 +383,7 @@ Firebase AuthのGoogleログインを実装し、ログイン前後の基本画�
 
 ### 9.6 完了条件
 
-- [ ] owner/assignedAdminのみAIセットアップを実行できる。
+- [ ] assignedAdminのみAIセットアップを実行できる（owner であっても担当でなければ不可）。
 - [ ] AIがJSON形式で質問項目・基準を返す。
 - [ ] API側でJSONパース・バリデーションできる。
 - [ ] 提案結果がFirestoreに保存される。
@@ -483,7 +483,7 @@ Firebase AuthのGoogleログインを実装し、ログイン前後の基本画�
 
 ### 11.6 完了条件
 
-- [ ] owner/assignedAdminのみグループ生成できる。
+- [ ] assignedAdminのみグループ生成できる（owner であっても担当でなければ不可）。
 - [ ] withdrawn参加者が除外される。
 - [ ] 未分析回答があれば生成前に分析される。
 - [ ] AIがJSON形式でグループ案を返す。
@@ -533,8 +533,8 @@ Firebase AuthのGoogleログインを実装し、ログイン前後の基本画�
 
 ### 12.6 完了条件
 
-- [ ] owner/assignedAdminがグループ案を確定できる。
-- [ ] owner/assignedAdminがグループ結果を公開できる。
+- [ ] assignedAdminのみグループ案を確定できる（owner であっても担当でなければ不可）。
+- [ ] assignedAdminのみグループ結果を公開できる（owner であっても担当でなければ不可）。
 - [ ] 公開後、イベント状態が `published` になる。
 - [ ] 参加者が自分のグループ結果を確認できる。
 - [ ] 参加者向け画面に管理者向け注意点が表示されない。

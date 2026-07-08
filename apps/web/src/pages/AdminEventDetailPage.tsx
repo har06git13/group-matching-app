@@ -263,7 +263,7 @@ export default function AdminEventDetailPage() {
 
   const isOwner = event.myRole === "owner";
   const isAssignedAdmin = myUid !== null && event.assignedAdminUid === myUid;
-  const canOperate = isOwner || isAssignedAdmin;
+  const canOperate = isAssignedAdmin;
 
   return (
     <div className={styles.page}>

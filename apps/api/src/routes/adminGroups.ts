@@ -46,10 +46,10 @@ async function checkGroupPermission(
   const isAssignedAdmin = event.assignedAdminUid === uid;
 
   if (requireAssigned) {
-    if (!isOwner && !isAssignedAdmin) {
+    if (!isAssignedAdmin) {
       return {
         allowed: false,
-        errorMessage: "グループ生成はオーナーまたは担当アドミンのみ可能です",
+        errorMessage: "この操作は担当アドミンのみ可能です",
       };
     }
   } else {

@@ -27,13 +27,12 @@ async function checkSetupPermission(
   }
 
   const member = await findOrganizationMember(event.organizationId, uid);
-  const isOwner = member?.role === "owner";
   const isAssignedAdmin = event.assignedAdminUid === uid;
 
-  if (!isOwner && !isAssignedAdmin) {
+  if (!isAssignedAdmin) {
     return {
       allowed: false,
-      errorMessage: "AIセットアップの操作はオーナーまたは担当アドミンのみ可能です",
+      errorMessage: "AIセットアップの操作は担当アドミンのみ可能です",
     };
   }
 

@@ -162,11 +162,10 @@ router.put("/api/admin/events/:eventId", requireAuth, async (req, res): Promise<
     }
 
     const member = await findOrganizationMember(event.organizationId, uid);
-    const isOwner = member?.role === "owner";
     const isAssignedAdmin = event.assignedAdminUid === uid;
 
-    if (!isOwner && !isAssignedAdmin) {
-      res.status(403).json({ error: "イベント情報の更新はオーナーまたは担当アドミンのみ可能です" });
+    if (!isAssignedAdmin) {
+      res.status(403).json({ error: "イベント情報の更新は担当アドミンのみ可能です" });
       return;
     }
 

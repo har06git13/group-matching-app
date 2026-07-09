@@ -258,6 +258,35 @@
   flex-shrink: 0;
 }
 
+.memberActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.deleteMemberButton {
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #E46A6A;
+  background: #FEF2F2;
+  border: 1px solid #E46A6A;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+  white-space: nowrap;
+  min-height: 38px;
+}
+
+.deleteMemberButton:hover:not(:disabled) {
+  background: #FCDEDE;
+}
+
+.deleteMemberButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .roleBadge {
   padding: 6px 14px;
   border-radius: 999px;
@@ -518,8 +547,17 @@
     width: 100%;
   }
 
+  .memberActions {
+    flex-wrap: wrap;
+  }
+
   .roleSelect {
-    width: 100%;
+    flex: 1;
+    min-width: 120px;
+  }
+
+  .deleteMemberButton {
+    flex-shrink: 0;
   }
 
   .addAdminInputGroup {

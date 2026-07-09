@@ -9,14 +9,18 @@ import type {
   OrganizationRole,
 } from "@mouju/shared";
 
-type OrganizationDoc = Omit<Organization, "createdAt" | "updatedAt"> & {
+type OrganizationDoc = Omit<Organization, "createdAt" | "updatedAt" | "deletedAt"> & {
   createdAt: Timestamp;
   updatedAt: Timestamp;
+  deletedAt?: Timestamp;
+  deletedBy?: string;
 };
 
-type OrganizationMemberDoc = Omit<OrganizationMember, "joinedAt" | "updatedAt"> & {
+type OrganizationMemberDoc = Omit<OrganizationMember, "joinedAt" | "updatedAt" | "deletedAt"> & {
   joinedAt: Timestamp;
   updatedAt: Timestamp;
+  deletedAt?: Timestamp;
+  deletedBy?: string;
 };
 
 function toOrganization(doc: OrganizationDoc): Organization {
@@ -24,6 +28,7 @@ function toOrganization(doc: OrganizationDoc): Organization {
     ...doc,
     createdAt: doc.createdAt.toDate().toISOString(),
     updatedAt: doc.updatedAt.toDate().toISOString(),
+    deletedAt: doc.deletedAt?.toDate().toISOString(),
   };
 }
 
@@ -32,6 +37,7 @@ function toOrganizationMember(doc: OrganizationMemberDoc): OrganizationMember {
     ...doc,
     joinedAt: doc.joinedAt.toDate().toISOString(),
     updatedAt: doc.updatedAt.toDate().toISOString(),
+    deletedAt: doc.deletedAt?.toDate().toISOString(),
   };
 }
 
@@ -80,13 +86,21 @@ export async function findOrganizationsByUid(uid: string): Promise<Organization[
 
   if (memberSnaps.empty) return [];
 
-  const orgIds = memberSnaps.docs.map((d) => d.data().organizationId as string);
+  // 削除済みメンバーを除外
+  const orgIds = memberSnaps.docs
+    .map((d) => d.data() as OrganizationMemberDoc)
+    .filter((m) => !m.deletedAt)
+    .map((m) => m.organizationId);
+
+  if (orgIds.length === 0) return [];
+
   const orgRefs = orgIds.map((id) => firestore.collection("organizations").doc(id));
   const orgSnaps = await firestore.getAll(...orgRefs);
 
   return orgSnaps
     .filter((s) => s.exists)
-    .map((s) => toOrganization(s.data() as OrganizationDoc));
+    .map((s) => toOrganization(s.data() as OrganizationDoc))
+    .filter((org) => !org.deletedAt); // 削除済み団体を除外
 }
 
 export async function findAdminOrganizationsByUid(uid: string): Promise<Organization[]> {
@@ -97,9 +111,10 @@ export async function findAdminOrganizationsByUid(uid: string): Promise<Organiza
 
   if (memberSnaps.empty) return [];
 
+  // 削除済みメンバーを除外
   const adminOrgIds = memberSnaps.docs
     .map((d) => d.data() as OrganizationMemberDoc)
-    .filter((m) => m.role === "owner" || m.role === "admin")
+    .filter((m) => !m.deletedAt && (m.role === "owner" || m.role === "admin"))
     .map((m) => m.organizationId);
 
   if (adminOrgIds.length === 0) return [];
@@ -109,13 +124,16 @@ export async function findAdminOrganizationsByUid(uid: string): Promise<Organiza
 
   return orgSnaps
     .filter((s) => s.exists)
-    .map((s) => toOrganization(s.data() as OrganizationDoc));
+    .map((s) => toOrganization(s.data() as OrganizationDoc))
+    .filter((org) => !org.deletedAt); // 削除済み団体を除外
 }
 
 export async function findOrganizationById(organizationId: string): Promise<Organization | null> {
   const snap = await firestore.collection("organizations").doc(organizationId).get();
   if (!snap.exists) return null;
-  return toOrganization(snap.data() as OrganizationDoc);
+  const org = toOrganization(snap.data() as OrganizationDoc);
+  if (org.deletedAt) return null; // 削除済み団体は存在しないとして扱う
+  return org;
 }
 
 export async function updateOrganization(
@@ -138,7 +156,9 @@ export async function findOrganizationMember(
   const id = `${organizationId}_${uid}`;
   const snap = await firestore.collection("organizationMembers").doc(id).get();
   if (!snap.exists) return null;
-  return toOrganizationMember(snap.data() as OrganizationMemberDoc);
+  const member = toOrganizationMember(snap.data() as OrganizationMemberDoc);
+  if (member.deletedAt) return null; // 削除済みメンバーは存在しないとして扱う
+  return member;
 }
 
 export async function findOrganizationMembersWithUsers(
@@ -153,6 +173,7 @@ export async function findOrganizationMembersWithUsers(
 
   const members = memberSnaps.docs
     .map((d) => toOrganizationMember(d.data() as OrganizationMemberDoc))
+    .filter((m) => !m.deletedAt) // 削除済みメンバーを除外
     .sort((a, b) => a.memberNumber.localeCompare(b.memberNumber));
 
   const userRefs = members.map((m) => firestore.collection("users").doc(m.uid));
@@ -234,6 +255,147 @@ export async function transferAssignedEventsAndDowngrade(
   const snap = await memberRef.get();
   if (!snap.exists) throw new Error("Member not found after transfer");
   return toOrganizationMember(snap.data() as OrganizationMemberDoc);
+}
+
+// ── ソフトデリート関連 ────────────────────────────────────────
+
+// ドキュメントリストを450件ずつバッチでソフトデリートするユーティリティ
+async function batchSoftDelete(
+  refs: FirebaseFirestore.DocumentReference[],
+  deletedBy: string,
+  now: FirebaseFirestore.FieldValue,
+): Promise<void> {
+  const CHUNK_SIZE = 450;
+  for (let i = 0; i < refs.length; i += CHUNK_SIZE) {
+    const chunk = refs.slice(i, i + CHUNK_SIZE);
+    const b = firestore.batch();
+    for (const ref of chunk) {
+      b.update(ref, { deletedAt: now, deletedBy });
+    }
+    await b.commit();
+  }
+}
+
+// 団体をソフトデリートする（団体ドキュメントのみ）
+export async function softDeleteOrganization(organizationId: string, uid: string): Promise<void> {
+  const now = FieldValue.serverTimestamp();
+  await firestore.collection("organizations").doc(organizationId).update({
+    deletedAt: now,
+    deletedBy: uid,
+    updatedAt: now,
+  });
+}
+
+// 団体をカスケードソフトデリートする（団体・メンバー・イベント・サブコレクション）
+export async function softDeleteOrganizationCascade(
+  organizationId: string,
+  uid: string,
+): Promise<void> {
+  const now = FieldValue.serverTimestamp();
+  const allRefs: FirebaseFirestore.DocumentReference[] = [];
+
+  // 1. 団体ドキュメント
+  allRefs.push(firestore.collection("organizations").doc(organizationId));
+
+  // 2. 全メンバー
+  const memberSnaps = await firestore
+    .collection("organizationMembers")
+    .where("organizationId", "==", organizationId)
+    .get();
+  memberSnaps.docs.forEach((d) => allRefs.push(d.ref));
+
+  // 3. 全イベント
+  const eventSnaps = await firestore
+    .collection("events")
+    .where("organizationId", "==", organizationId)
+    .get();
+  eventSnaps.docs.forEach((d) => allRefs.push(d.ref));
+
+  // 4. 各イベントのサブコレクション
+  const eventIds = eventSnaps.docs.map((d) => d.id);
+  for (const eventId of eventIds) {
+    const [participants, questions, criteria, answers, analyzed, results] = await Promise.all([
+      firestore.collection("eventParticipants").where("eventId", "==", eventId).get(),
+      firestore.collection("eventQuestions").where("eventId", "==", eventId).get(),
+      firestore.collection("groupingCriteria").where("eventId", "==", eventId).get(),
+      firestore.collection("participantAnswers").where("eventId", "==", eventId).get(),
+      firestore.collection("analyzedAnswers").where("eventId", "==", eventId).get(),
+      firestore.collection("groupResults").where("eventId", "==", eventId).get(),
+    ]);
+    participants.docs.forEach((d) => allRefs.push(d.ref));
+    questions.docs.forEach((d) => allRefs.push(d.ref));
+    criteria.docs.forEach((d) => allRefs.push(d.ref));
+    answers.docs.forEach((d) => allRefs.push(d.ref));
+    analyzed.docs.forEach((d) => allRefs.push(d.ref));
+    results.docs.forEach((d) => allRefs.push(d.ref));
+  }
+
+  await batchSoftDelete(allRefs, uid, now);
+}
+
+// メンバーをソフトデリートし、当該団体でのアクティブな参加をwithdrawする
+export async function softDeleteMemberCascade(
+  organizationId: string,
+  targetUid: string,
+  deletedBy: string,
+): Promise<void> {
+  const now = FieldValue.serverTimestamp();
+
+  // メンバードキュメントをソフトデリート
+  const memberId = `${organizationId}_${targetUid}`;
+  await firestore.collection("organizationMembers").doc(memberId).update({
+    deletedAt: now,
+    deletedBy,
+    updatedAt: now,
+  });
+
+  // 当該団体のイベントへのアクティブ参加をwithdraw
+  const participantSnaps = await firestore
+    .collection("eventParticipants")
+    .where("organizationId", "==", organizationId)
+    .where("uid", "==", targetUid)
+    .get();
+
+  const activeParticipants = participantSnaps.docs.filter(
+    (d) => (d.data() as { status: string }).status !== "withdrawn",
+  );
+
+  if (activeParticipants.length > 0) {
+    const CHUNK_SIZE = 450;
+    for (let i = 0; i < activeParticipants.length; i += CHUNK_SIZE) {
+      const chunk = activeParticipants.slice(i, i + CHUNK_SIZE);
+      const b = firestore.batch();
+      for (const d of chunk) {
+        b.update(d.ref, {
+          status: "withdrawn",
+          withdrawnAt: now,
+          updatedAt: now,
+        });
+      }
+      await b.commit();
+    }
+  }
+}
+
+// 担当イベントを引き継いでからメンバーをソフトデリートする
+export async function transferAssignedEventsAndDeleteMember(
+  organizationId: string,
+  targetUid: string,
+  successorUid: string,
+  assignedEventIds: string[],
+  deletedBy: string,
+): Promise<void> {
+  const now = FieldValue.serverTimestamp();
+  const b: WriteBatch = firestore.batch();
+
+  for (const eventId of assignedEventIds) {
+    const eventRef = firestore.collection("events").doc(eventId);
+    b.update(eventRef, { assignedAdminUid: successorUid, updatedAt: now });
+  }
+
+  await b.commit();
+
+  await softDeleteMemberCascade(organizationId, targetUid, deletedBy);
 }
 
 export type AddAdminResult =

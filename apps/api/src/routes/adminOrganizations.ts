@@ -11,6 +11,9 @@ import {
   updateOrganization,
   addOrganizationAdmin,
   transferAssignedEventsAndDowngrade,
+  softDeleteOrganizationCascade,
+  softDeleteMemberCascade,
+  transferAssignedEventsAndDeleteMember,
 } from "../repositories/organizationRepository.js";
 import { findEventsByAssignedAdminUidInOrg } from "../repositories/eventRepository.js";
 import { findUserByEmail } from "../repositories/userRepository.js";
@@ -247,6 +250,112 @@ router.post(
     } catch (error) {
       console.error("POST /api/admin/organizations/:organizationId/admins failed:", error);
       res.status(500).json({ error: "アドミンの追加に失敗しました" });
+    }
+  },
+);
+
+// 団体削除（オーナーのみ・カスケードソフトデリート）
+router.delete(
+  "/api/admin/organizations/:organizationId",
+  requireAuth,
+  async (req, res): Promise<void> => {
+    try {
+      const { uid } = req.user!;
+      const organizationId = String(req.params.organizationId);
+
+      const member = await findOrganizationMember(organizationId, uid);
+      if (!member || member.role !== "owner") {
+        res.status(403).json({ error: "団体の削除はオーナーのみ可能です" });
+        return;
+      }
+
+      await softDeleteOrganizationCascade(organizationId, uid);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("DELETE /api/admin/organizations/:organizationId failed:", error);
+      res.status(500).json({ error: "団体の削除に失敗しました" });
+    }
+  },
+);
+
+// メンバー削除（オーナーのみ）
+router.delete(
+  "/api/admin/organizations/:organizationId/members/:targetUid",
+  requireAuth,
+  async (req, res): Promise<void> => {
+    try {
+      const { uid } = req.user!;
+      const organizationId = String(req.params.organizationId);
+      const targetUid = String(req.params.targetUid);
+
+      const callerMember = await findOrganizationMember(organizationId, uid);
+      if (!callerMember || callerMember.role !== "owner") {
+        res.status(403).json({ error: "メンバーの削除はオーナーのみ可能です" });
+        return;
+      }
+
+      if (targetUid === uid) {
+        res.status(400).json({ error: "自分自身は削除できません" });
+        return;
+      }
+
+      const targetMember = await findOrganizationMember(organizationId, targetUid);
+      if (!targetMember) {
+        res.status(404).json({ error: "メンバーが見つかりませんでした" });
+        return;
+      }
+
+      if (targetMember.role === "owner") {
+        res.status(400).json({ error: "オーナーは削除できません" });
+        return;
+      }
+
+      // アドミンの場合、担当イベントがあれば引き継ぎ先が必要
+      if (targetMember.role === "admin") {
+        const assignedEvents = await findEventsByAssignedAdminUidInOrg(organizationId, targetUid);
+
+        if (assignedEvents.length > 0) {
+          const body = req.body as { successorUid?: unknown };
+          const { successorUid } = body;
+          if (typeof successorUid !== "string" || !successorUid.trim()) {
+            res.status(409).json({
+              error: `このアドミンは${assignedEvents.length}件のイベントを担当しています。引き継ぎ先を選択してください。`,
+              code: "REQUIRES_SUCCESSOR",
+              assignedEventCount: assignedEvents.length,
+            });
+            return;
+          }
+
+          const successor = await findOrganizationMember(organizationId, successorUid.trim());
+          if (!successor || (successor.role !== "owner" && successor.role !== "admin")) {
+            res.status(400).json({ error: "引き継ぎ先はこの団体のオーナーまたはアドミンのみ設定できます" });
+            return;
+          }
+          if (successorUid.trim() === targetUid) {
+            res.status(400).json({ error: "引き継ぎ先に削除対象本人は選べません" });
+            return;
+          }
+
+          await transferAssignedEventsAndDeleteMember(
+            organizationId,
+            targetUid,
+            successorUid.trim(),
+            assignedEvents.map((e) => e.eventId),
+            uid,
+          );
+          res.json({ success: true });
+          return;
+        }
+      }
+
+      await softDeleteMemberCascade(organizationId, targetUid, uid);
+      res.json({ success: true });
+    } catch (error) {
+      console.error(
+        "DELETE /api/admin/organizations/:organizationId/members/:uid failed:",
+        error,
+      );
+      res.status(500).json({ error: "メンバーの削除に失敗しました" });
     }
   },
 );

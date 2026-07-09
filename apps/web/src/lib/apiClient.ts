@@ -111,6 +111,45 @@ export const apiClient = {
       },
     ),
 
+  deleteOrganization: (organizationId: string) =>
+    request<{ success: boolean }>(`/api/admin/organizations/${organizationId}`, {
+      method: "DELETE",
+    }),
+
+  deleteMember: async (
+    organizationId: string,
+    targetUid: string,
+    successorUid?: string,
+  ): Promise<{ success: boolean }> => {
+    const token = await getIdToken();
+    const res = await fetch(
+      `/api/admin/organizations/${organizationId}/members/${targetUid}`,
+      {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: successorUid ? JSON.stringify({ successorUid }) : undefined,
+      },
+    );
+    const body = await res.json().catch(() => ({})) as {
+      error?: string;
+      code?: string;
+      assignedEventCount?: number;
+      success?: boolean;
+    };
+    if (!res.ok) {
+      if (res.status === 409 && body.code === "REQUIRES_SUCCESSOR") {
+        throw new RequiresSuccessorError(body.error ?? "引き継ぎ先が必要です", body.assignedEventCount ?? 0);
+      }
+      throw new Error(body.error ?? `HTTP ${res.status}`);
+    }
+    return { success: body.success ?? true };
+  },
+
+  deleteEvent: (eventId: string) =>
+    request<{ success: boolean }>(`/api/admin/events/${eventId}`, {
+      method: "DELETE",
+    }),
+
   // Events
   createEvent: (
     organizationId: string,

@@ -30,6 +30,11 @@ export default function OrganizationDetailPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // 団体削除
+  const [showDeleteOrgModal, setShowDeleteOrgModal] = useState(false);
+  const [isDeletingOrg, setIsDeletingOrg] = useState(false);
+  const [deleteOrgError, setDeleteOrgError] = useState("");
+
   useEffect(() => {
     if (authState.status !== "authenticated" || !organizationId) return;
     Promise.all([
@@ -53,6 +58,19 @@ export default function OrganizationDetailPage() {
   const handleLogout = async () => {
     await signOut(auth);
     navigate("/");
+  };
+
+  const handleDeleteOrg = async () => {
+    if (!organizationId) return;
+    setIsDeletingOrg(true);
+    setDeleteOrgError("");
+    try {
+      await apiClient.deleteOrganization(organizationId);
+      navigate("/admin");
+    } catch (err) {
+      setDeleteOrgError(err instanceof Error ? err.message : "団体の削除に失敗しました");
+      setIsDeletingOrg(false);
+    }
   };
 
   if (authState.status === "loading" || isLoading) {
@@ -180,7 +198,59 @@ export default function OrganizationDetailPage() {
             </div>
           )}
         </section>
+
+        {/* 団体削除（オーナーのみ） */}
+        {isOwner && (
+          <section className={styles.dangerZone}>
+            <p className={styles.dangerZoneTitle}>危険な操作</p>
+            <p className={styles.dangerZoneDesc}>
+              団体を削除すると、全メンバー・全イベント・全参加者データが削除されます。この操作は取り消せません。
+            </p>
+            <button
+              className={styles.dangerButton}
+              onClick={() => {
+                setShowDeleteOrgModal(true);
+                setDeleteOrgError("");
+              }}
+            >
+              この団体を削除する
+            </button>
+          </section>
+        )}
       </main>
+
+      {/* 団体削除確認モーダル */}
+      {showDeleteOrgModal && org && (
+        <div className={styles.modalOverlay} onClick={() => setShowDeleteOrgModal(false)}>
+          <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
+            <h2 className={styles.modalTitle}>団体を削除</h2>
+            <p className={styles.modalDesc}>
+              <strong>{org.name}</strong> を削除します。
+              全メンバー・全イベント・全参加者データが削除されます。
+              この操作は取り消せません。
+            </p>
+            {deleteOrgError && (
+              <p className={styles.modalError}>{deleteOrgError}</p>
+            )}
+            <div className={styles.modalActions}>
+              <button
+                className={styles.modalCancelButton}
+                onClick={() => setShowDeleteOrgModal(false)}
+                disabled={isDeletingOrg}
+              >
+                キャンセル
+              </button>
+              <button
+                className={styles.modalConfirmButton}
+                onClick={() => void handleDeleteOrg()}
+                disabled={isDeletingOrg}
+              >
+                {isDeletingOrg ? "削除中..." : "削除する"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

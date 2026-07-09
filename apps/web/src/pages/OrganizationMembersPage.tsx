@@ -23,6 +23,7 @@ const ADD_ADMIN_OUTCOME_MESSAGES: Record<string, string> = {
 };
 
 type DowngradeModal = { targetUid: string; displayName: string; assignedEventCount: number };
+type DeleteMemberModal = { targetUid: string; displayName: string; assignedEventCount?: number };
 
 export default function OrganizationMembersPage() {
   const authState = useAuth();
@@ -45,6 +46,12 @@ export default function OrganizationMembersPage() {
   const [downgradeSuccessorUid, setDowngradeSuccessorUid] = useState("");
   const [downgradeLoading, setDowngradeLoading] = useState(false);
   const [downgradeError, setDowngradeError] = useState("");
+
+  // メンバー削除モーダル
+  const [deleteModal, setDeleteModal] = useState<DeleteMemberModal | null>(null);
+  const [deleteSuccessorUid, setDeleteSuccessorUid] = useState("");
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   const myUid = authState.status === "authenticated" ? authState.user.uid : null;
 
@@ -141,6 +148,44 @@ export default function OrganizationMembersPage() {
       );
     } finally {
       setIsAddingAdmin(false);
+    }
+  };
+
+  const handleDeleteMemberClick = async (targetUid: string) => {
+    if (!organizationId) return;
+    const targetMember = members.find((m) => m.uid === targetUid);
+    if (!targetMember) return;
+    const displayName = targetMember.userNickname ?? targetMember.userDisplayName;
+
+    // アドミンの場合、担当イベント数を事前確認するためにサーバー側に任せる
+    setDeleteModal({ targetUid, displayName });
+    setDeleteSuccessorUid("");
+    setDeleteError("");
+  };
+
+  const handleDeleteMemberConfirm = async () => {
+    if (!organizationId || !deleteModal) return;
+    setDeleteLoading(true);
+    setDeleteError("");
+    try {
+      await apiClient.deleteMember(
+        organizationId,
+        deleteModal.targetUid,
+        deleteSuccessorUid || undefined,
+      );
+      setMembers((prev) => prev.filter((m) => m.uid !== deleteModal.targetUid));
+      setDeleteModal(null);
+    } catch (error) {
+      if (error instanceof RequiresSuccessorError) {
+        setDeleteModal((prev) =>
+          prev ? { ...prev, assignedEventCount: error.assignedEventCount } : prev,
+        );
+        setDeleteError(error.message);
+      } else {
+        setDeleteError(error instanceof Error ? error.message : "メンバーの削除に失敗しました");
+      }
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
@@ -283,15 +328,27 @@ export default function OrganizationMembersPage() {
                       {ROLE_LABELS.owner}
                     </span>
                   ) : (
-                    <select
-                      className={styles.roleSelect}
-                      value={member.role}
-                      disabled={updatingUid === member.uid}
-                      onChange={(e) => void handleRoleChange(member.uid, e.target.value as OrganizationRole)}
-                    >
-                      <option value="admin">{ROLE_LABELS.admin}</option>
-                      <option value="user">{ROLE_LABELS.user}</option>
-                    </select>
+                    <div className={styles.memberActions}>
+                      <select
+                        className={styles.roleSelect}
+                        value={member.role}
+                        disabled={updatingUid === member.uid}
+                        onChange={(e) => void handleRoleChange(member.uid, e.target.value as OrganizationRole)}
+                      >
+                        <option value="admin">{ROLE_LABELS.admin}</option>
+                        <option value="user">{ROLE_LABELS.user}</option>
+                      </select>
+                      {isOwner && !isMe && (
+                        <button
+                          className={styles.deleteMemberButton}
+                          onClick={() => void handleDeleteMemberClick(member.uid)}
+                          disabled={updatingUid === member.uid}
+                          title="メンバーを削除"
+                        >
+                          削除
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>
@@ -314,6 +371,73 @@ export default function OrganizationMembersPage() {
           </Link>
         </div>
       </main>
+
+      {/* メンバー削除確認モーダル */}
+      {deleteModal && (
+        <div className={styles.modalOverlay} onClick={() => setDeleteModal(null)}>
+          <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
+            <h2 className={styles.modalTitle}>メンバーを削除</h2>
+            <p className={styles.modalDesc}>
+              <strong>{deleteModal.displayName}</strong> をこの団体から削除します。
+              この操作は取り消せません。
+            </p>
+
+            {deleteModal.assignedEventCount !== undefined && deleteModal.assignedEventCount > 0 && (
+              <div className={styles.successorField}>
+                <p className={styles.modalDesc}>
+                  このメンバーは {deleteModal.assignedEventCount} 件のイベントを担当しています。
+                  削除前に引き継ぎ先を選択してください。
+                </p>
+                <label className={styles.successorLabel} htmlFor="delete-successor-select">
+                  引き継ぎ先（必須）
+                </label>
+                <select
+                  id="delete-successor-select"
+                  className={styles.successorSelect}
+                  value={deleteSuccessorUid}
+                  onChange={(e) => setDeleteSuccessorUid(e.target.value)}
+                  disabled={deleteLoading}
+                >
+                  <option value="">選択してください</option>
+                  {members
+                    .filter((m) => m.uid !== deleteModal.targetUid && (m.role === "admin" || m.role === "owner"))
+                    .map((m) => (
+                      <option key={m.uid} value={m.uid}>
+                        {m.userNickname ?? m.userDisplayName}（{ROLE_LABELS[m.role]}）
+                      </option>
+                    ))}
+                </select>
+              </div>
+            )}
+
+            {deleteError && (
+              <p className={styles.downgradeError}>{deleteError}</p>
+            )}
+
+            <div className={styles.modalActions}>
+              <button
+                className={styles.modalCancelButton}
+                onClick={() => setDeleteModal(null)}
+                disabled={deleteLoading}
+              >
+                キャンセル
+              </button>
+              <button
+                className={styles.modalConfirmButton}
+                onClick={() => void handleDeleteMemberConfirm()}
+                disabled={
+                  deleteLoading ||
+                  (deleteModal.assignedEventCount !== undefined &&
+                    deleteModal.assignedEventCount > 0 &&
+                    !deleteSuccessorUid)
+                }
+              >
+                {deleteLoading ? "削除中..." : "削除する"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 降格確認モーダル */}
       {downgradeModal && (

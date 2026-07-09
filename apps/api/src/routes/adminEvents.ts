@@ -7,6 +7,7 @@ import {
   findEventsByOrganizationId,
   updateEvent,
   updateEventAssignedAdmin,
+  softDeleteEventCascade,
 } from "../repositories/eventRepository.js";
 import {
   findEventParticipants,
@@ -346,5 +347,31 @@ router.post(
     }
   },
 );
+
+// イベント削除（担当アドミンのみ・カスケードソフトデリート）
+router.delete("/api/admin/events/:eventId", requireAuth, async (req, res): Promise<void> => {
+  try {
+    const { uid } = req.user!;
+    const eventId = String(req.params.eventId);
+
+    const event = await findEventById(eventId);
+    if (!event) {
+      res.status(404).json({ error: "イベントが見つかりませんでした" });
+      return;
+    }
+
+    const isAssignedAdmin = event.assignedAdminUid === uid;
+    if (!isAssignedAdmin) {
+      res.status(403).json({ error: "イベントの削除は担当アドミンのみ可能です" });
+      return;
+    }
+
+    await softDeleteEventCascade(eventId, uid);
+    res.json({ success: true });
+  } catch (error) {
+    console.error("DELETE /api/admin/events/:eventId failed:", error);
+    res.status(500).json({ error: "イベントの削除に失敗しました" });
+  }
+});
 
 export { router as adminEventsRouter };

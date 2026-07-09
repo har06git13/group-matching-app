@@ -144,6 +144,11 @@ export default function AdminEventDetailPage() {
   const [resignError, setResignError] = useState("");
   const [resignSuccess, setResignSuccess] = useState("");
 
+  // イベント削除
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
   const myUid = authState.status === "authenticated" ? authState.user.uid : null;
 
   useEffect(() => {
@@ -226,6 +231,19 @@ export default function AdminEventDetailPage() {
       setCollectError(err instanceof Error ? err.message : "回答募集の開始に失敗しました");
     } finally {
       setIsStartingCollect(false);
+    }
+  };
+
+  const handleDeleteEvent = async () => {
+    if (!event) return;
+    setIsDeleting(true);
+    setDeleteError("");
+    try {
+      await apiClient.deleteEvent(event.eventId);
+      navigate(`/admin/organizations/${event.organizationId}`);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : "イベントの削除に失敗しました");
+      setIsDeleting(false);
     }
   };
 
@@ -478,7 +496,59 @@ export default function AdminEventDetailPage() {
         {import.meta.env.VITE_ALLOW_DEMO_SEED === "true" && (
           <DemoSeedPanel eventId={event.eventId} />
         )}
+
+        {/* イベント削除（担当アドミンのみ） */}
+        {canOperate && (
+          <section className={styles.dangerZone}>
+            <p className={styles.dangerZoneTitle}>危険な操作</p>
+            <p className={styles.dangerZoneDesc}>
+              イベントを削除すると、参加者・回答・グループ結果など全データが削除されます。この操作は取り消せません。
+            </p>
+            <button
+              className={styles.dangerButton}
+              onClick={() => {
+                setShowDeleteModal(true);
+                setDeleteError("");
+              }}
+            >
+              このイベントを削除する
+            </button>
+          </section>
+        )}
       </main>
+
+      {/* イベント削除確認モーダル */}
+      {showDeleteModal && (
+        <div className={styles.modalOverlay} onClick={() => setShowDeleteModal(false)}>
+          <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
+            <h2 className={styles.modalTitle}>イベントを削除</h2>
+            <p className={styles.modalDesc}>
+              <strong>{event.title}</strong> を削除します。
+              参加者データ・回答・グループ結果など全データが削除されます。
+              この操作は取り消せません。
+            </p>
+            {deleteError && (
+              <p className={styles.modalError}>{deleteError}</p>
+            )}
+            <div className={styles.modalActions}>
+              <button
+                className={styles.modalCancelButton}
+                onClick={() => setShowDeleteModal(false)}
+                disabled={isDeleting}
+              >
+                キャンセル
+              </button>
+              <button
+                className={styles.modalConfirmButton}
+                onClick={() => void handleDeleteEvent()}
+                disabled={isDeleting}
+              >
+                {isDeleting ? "削除中..." : "削除する"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

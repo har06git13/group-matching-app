@@ -21,6 +21,8 @@ export type Organization = {
   ownerUid: string;
   createdAt: string;
   updatedAt: string;
+  deletedAt?: string;
+  deletedBy?: string;
 };
 
 export type OrganizationMember = {
@@ -31,6 +33,8 @@ export type OrganizationMember = {
   memberNumber: string;
   joinedAt: string;
   updatedAt: string;
+  deletedAt?: string;
+  deletedBy?: string;
 };
 
 export type OrganizationMemberWithUser = OrganizationMember & {
@@ -77,6 +81,8 @@ export type Event = {
   createdAt: string;
   updatedAt: string;
   publishedAt?: string;
+  deletedAt?: string;
+  deletedBy?: string;
 };
 
 export type EventParticipantStatus = "joined" | "answered" | "withdrawn" | "grouped";

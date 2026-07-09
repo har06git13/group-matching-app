@@ -7,6 +7,8 @@ import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import type { User, EventWithMyParticipant } from "@mouju/shared";
 import LoadingPage from "../components/LoadingPage";
+import Header from "../components/Header";
+import headerStyles from "../components/Header.module.css";
 import styles from "./HomePage.module.css";
 
 const MY_EVENT_STATUS_LABELS: Record<string, string> = {
@@ -111,21 +113,20 @@ export default function HomePage() {
   const withdrawnEvents = myEvents.filter((ev) => ev.myStatus === "withdrawn");
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <span className={styles.logo}>もうじゅうがりAIこうよ</span>
-        <div className={styles.headerRight}>
-          <span className={styles.userName}>{displayName}</span>
-          <button className={styles.logoutButton} onClick={handleLogout}>
-            ログアウト
-          </button>
-        </div>
-      </header>
+    <div className={`${styles.page} bg-texture-participant`}>
+      <Header
+        homeHref="/home"
+        onLogout={handleLogout}
+        rightSlot={<span className={headerStyles.userName}>{displayName}</span>}
+      />
 
-      <main className={styles.main}>
+      <main className={`${styles.main} fade-in-up`}>
         <section className={styles.joinSection}>
           <div className={styles.card}>
-            <h2 className={styles.cardTitle}>イベントに参加する</h2>
+            <div className={styles.cardTitleRow}>
+              <img src="/assets/icons/icon_event_add.svg" alt="" className={styles.cardTitleIcon} />
+              <h2 className={styles.cardTitle}>イベントに参加する</h2>
+            </div>
             <p className={styles.cardDescription}>
               担当者から受け取ったイベントIDを入力してください。
             </p>
@@ -150,7 +151,7 @@ export default function HomePage() {
                 {eventIdError && <p className={styles.inputError}>{eventIdError}</p>}
                 {joinSuccess && <p className={styles.joinSuccessText}>{joinSuccess}</p>}
               </div>
-              <button type="submit" className={styles.primaryButton} disabled={isJoining}>
+              <button type="submit" className={`${styles.primaryButton} hover-lift`} disabled={isJoining}>
                 {isJoining ? "参加中..." : "参加する"}
               </button>
             </form>

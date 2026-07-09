@@ -45,7 +45,7 @@ export default function TopPage() {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} bg-texture-public`}>
       <div className={styles.infoBar}>
         <div className={styles.infoBarInner}>
           <Link to="/about" className={styles.infoBarLink}>このシステムについて</Link>
@@ -55,10 +55,28 @@ export default function TopPage() {
       </div>
 
       <div className={styles.hero}>
+        <img
+          src="/assets/decorations/deco_compass.png"
+          alt=""
+          className={styles.decoCompass}
+        />
+        <img
+          src="/assets/decorations/deco_paw_print.png"
+          alt=""
+          className={styles.decoPawTrail}
+        />
         <div className={styles.heroInner}>
-          <h1 className={styles.title}>もうじゅうがりAIこうよ</h1>
+          <h1 className={styles.srOnly}>もうじゅうがりAIこうよ</h1>
+          <img
+            src="/assets/visuals/servicelogo-all.png"
+            alt="もうじゅうがりAIこうよ"
+            className={styles.heroLogo}
+          />
           <p className={styles.tagline}>
-            AIがグループ分けをやさしく支援します
+            初対面のグループ分けを、AIと作戦会議。
+          </p>
+          <p className={styles.subTagline}>
+            もうじゅうたちと、ちょうどいいチームを編成しよう。
           </p>
           <p className={styles.description}>
             参加者のみなさんの回答をもとに、AIがグループ案を提案します。
@@ -67,7 +85,7 @@ export default function TopPage() {
           </p>
 
           <button
-            className={styles.loginButton}
+            className={`${styles.loginButton} hover-lift`}
             onClick={handleLogin}
             disabled={isLoginLoading}
           >
@@ -82,7 +100,7 @@ export default function TopPage() {
 
       <div className={styles.features}>
         <div className={styles.featureCard}>
-          <div className={styles.featureIcon}>✦</div>
+          <img src="/assets/icons/icon_ai_bot.svg" alt="" className={styles.featureIcon} />
           <h2 className={styles.featureTitle}>AIからの提案</h2>
           <p className={styles.featureText}>
             質問項目とグループ分けの基準をAIが提案します。
@@ -90,7 +108,7 @@ export default function TopPage() {
           </p>
         </div>
         <div className={styles.featureCard}>
-          <div className={styles.featureIcon}>✦</div>
+          <img src="/assets/icons/icon_participant_form.svg" alt="" className={styles.featureIcon} />
           <h2 className={styles.featureTitle}>かんたんに参加</h2>
           <p className={styles.featureText}>
             イベントIDを入力するだけで参加できます。
@@ -98,7 +116,7 @@ export default function TopPage() {
           </p>
         </div>
         <div className={styles.featureCard}>
-          <div className={styles.featureIcon}>✦</div>
+          <img src="/assets/icons/icon_checklist.svg" alt="" className={styles.featureIcon} />
           <h2 className={styles.featureTitle}>担当者が最終確認</h2>
           <p className={styles.featureText}>
             グループ案は必ず担当者が確認してから公開されます。

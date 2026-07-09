@@ -37,3 +37,83 @@ button {
 input, textarea, select {
   font-family: inherit;
 }
+
+/*
+ * 背景テクスチャ（参加者/管理者/公開ページで見分けがつくよう区別する）
+ * 各ページのルート要素（.page相当）に bg-texture-admin / bg-texture-participant / bg-texture-public のいずれかを付与する。
+ * 単一アイコンをCSSでグリッド状に敷き詰めると壁紙のように単調に見えるため、
+ * 480x480のSVGタイル内にあらかじめ複数の装飾を不規則な位置・角度・不透明度で配置し、
+ * それをタイルとして繰り返す（タイル自体が「ランダムな散らばり」を含むため、繰り返しが目立ちにくい）。
+ */
+.bg-texture-admin,
+.bg-texture-participant,
+.bg-texture-public {
+  position: relative;
+  z-index: 0;
+}
+
+.bg-texture-admin::before,
+.bg-texture-participant::before,
+.bg-texture-public::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-repeat: repeat;
+  opacity: 0.7;
+}
+
+.bg-texture-admin::before {
+  background-image: url("/assets/decorations/pattern_admin.svg");
+  background-size: 480px 480px;
+}
+
+.bg-texture-participant::before {
+  background-image: url("/assets/decorations/pattern_participant.svg");
+  background-size: 480px 480px;
+}
+
+.bg-texture-public::before {
+  background-image: url("/assets/decorations/pattern_public.svg");
+  background-size: 480px 480px;
+}
+
+/* ページ内コンテンツのやわらかいフェードイン */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in-up {
+  animation: fadeInUp 0.45s ease-out both;
+}
+
+/* カードやナビタイルにふわっと浮く動きを添える */
+.hover-lift {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.15s ease, background 0.15s ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-in-up {
+    animation: none;
+  }
+
+  .hover-lift {
+    transition: none;
+  }
+
+  .hover-lift:hover {
+    transform: none;
+  }
+}

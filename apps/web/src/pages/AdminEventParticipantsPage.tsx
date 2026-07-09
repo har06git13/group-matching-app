@@ -7,6 +7,7 @@ import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import type { Event, EventParticipantWithUser } from "@mouju/shared";
 import LoadingPage from "../components/LoadingPage";
+import Header from "../components/Header";
 import styles from "./AdminEventParticipantsPage.module.css";
 
 const PARTICIPANT_STATUS_LABELS: Record<string, string> = {
@@ -58,17 +59,11 @@ export default function AdminEventParticipantsPage() {
 
   if (error) {
     return (
-      <div className={styles.page}>
-        <header className={styles.header}>
-          <Link to="/admin" className={styles.logo}>
-            もうじゅうがりAIこうよ
-          </Link>
-          <button className={styles.logoutButton} onClick={handleLogout}>
-            ログアウト
-          </button>
-        </header>
-        <main className={styles.main}>
+      <div className={`${styles.page} bg-texture-admin`}>
+        <Header homeHref="/admin" onLogout={handleLogout} badge="管理者" />
+        <main className={`${styles.main} fade-in-up`}>
           <div className={styles.errorCard}>
+            <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorCardDeco} />
             <p className={styles.errorMessage}>{error}</p>
             <Link to="/admin" className={styles.secondaryButton}>
               管理者トップへ戻る
@@ -85,16 +80,9 @@ export default function AdminEventParticipantsPage() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <Link to="/home" className={styles.logo}>
-          もうじゅうがりAIこうよ
-        </Link>
-        <button className={styles.logoutButton} onClick={handleLogout}>
-          ログアウト
-        </button>
-      </header>
+      <Header homeHref="/home" onLogout={handleLogout} badge="管理者" />
 
-      <main className={styles.main}>
+      <main className={`${styles.main} fade-in-up`}>
         <div className={styles.breadcrumb}>
           <Link to="/admin" className={styles.breadcrumbLink}>
             管理者トップ
@@ -139,9 +127,10 @@ export default function AdminEventParticipantsPage() {
 
         {participants.length === 0 ? (
           <div className={styles.emptyCard}>
-            <p className={styles.emptyText}>まだ参加者がいません</p>
+            <img src="/assets/decorations/deco_2men.png" alt="" className={styles.emptyCardDeco} />
+            <p className={styles.emptyText}>まだ参加メンバーがいません</p>
             <p className={styles.emptySubText}>
-              イベントIDを参加者へ共有してください
+              参加者を招待して、探検メンバーを集めましょう。
             </p>
           </div>
         ) : (

@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { signOut } from "firebase/auth";
 
+import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import type { User } from "@mouju/shared";
 import LoadingPage from "../components/LoadingPage";
+import Header from "../components/Header";
 import styles from "./NicknamePage.module.css";
 
 export default function NicknamePage() {
@@ -67,17 +70,20 @@ export default function NicknamePage() {
     }
   };
 
+  const handleLogout = async () => {
+    await signOut(auth);
+    navigate("/");
+  };
+
   if (authState.status === "loading" || isFetching) {
     return <LoadingPage />;
   }
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <Link to="/home" className={styles.backLink}>← ホームへ戻る</Link>
-      </header>
+    <div className={`${styles.page} bg-texture-participant`}>
+      <Header homeHref="/home" onLogout={handleLogout} />
 
-      <main className={styles.main}>
+      <main className={`${styles.main} fade-in-up`}>
         <div className={styles.card}>
           <h1 className={styles.title}>ニックネームを設定する</h1>
           <p className={styles.description}>

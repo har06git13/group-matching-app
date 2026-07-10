@@ -66,6 +66,11 @@ export default function NewOrganizationPage() {
         </div>
 
         <div className={styles.card}>
+          <img
+            src="/assets/decorations/deco_map_pin.png"
+            alt=""
+            className={styles.cardDeco}
+          />
           <h1 className={styles.pageTitle}>団体を登録する</h1>
           <p className={styles.pageDescription}>
             団体を登録すると、イベントの作成・管理ができるようになります。

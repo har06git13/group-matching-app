@@ -48,9 +48,13 @@ export default function TopPage() {
     <div className={`${styles.page} bg-texture-public`}>
       <div className={styles.infoBar}>
         <div className={styles.infoBarInner}>
-          <Link to="/about" className={styles.infoBarLink}>このシステムについて</Link>
+          <Link to="/about" className={styles.infoBarLink}>
+            このシステムについて
+          </Link>
           <span className={styles.infoBarSep}>|</span>
-          <Link to="/howto" className={styles.infoBarLink}>使い方</Link>
+          <Link to="/howto" className={styles.infoBarLink}>
+            使い方
+          </Link>
         </div>
       </div>
 
@@ -92,15 +96,28 @@ export default function TopPage() {
             {isLoginLoading ? "ログイン中..." : "Googleでログインする"}
           </button>
 
-          {errorMessage && (
-            <p className={styles.error}>{errorMessage}</p>
-          )}
+          {errorMessage && <p className={styles.error}>{errorMessage}</p>}
         </div>
+      </div>
+
+      <div className={styles.worldBand}>
+        <img
+          src="/assets/characters/all_character.png"
+          alt="もうじゅうたちのAI探検隊"
+          className={styles.worldBandImage}
+        />
+        <p className={styles.worldBandText}>
+          猛獣たちのAI探検隊が、あなたのイベント運営をサポートします。
+        </p>
       </div>
 
       <div className={styles.features}>
         <div className={styles.featureCard}>
-          <img src="/assets/icons/icon_ai_bot.svg" alt="" className={styles.featureIcon} />
+          <img
+            src="/assets/icons/icon_ai_bot.svg"
+            alt=""
+            className={styles.featureIcon}
+          />
           <h2 className={styles.featureTitle}>AIからの提案</h2>
           <p className={styles.featureText}>
             質問項目とグループ分けの基準をAIが提案します。
@@ -108,7 +125,11 @@ export default function TopPage() {
           </p>
         </div>
         <div className={styles.featureCard}>
-          <img src="/assets/icons/icon_participant_form.svg" alt="" className={styles.featureIcon} />
+          <img
+            src="/assets/icons/icon_participant_form.svg"
+            alt=""
+            className={styles.featureIcon}
+          />
           <h2 className={styles.featureTitle}>かんたんに参加</h2>
           <p className={styles.featureText}>
             イベントIDを入力するだけで参加できます。
@@ -116,7 +137,11 @@ export default function TopPage() {
           </p>
         </div>
         <div className={styles.featureCard}>
-          <img src="/assets/icons/icon_checklist.svg" alt="" className={styles.featureIcon} />
+          <img
+            src="/assets/icons/icon_checklist.svg"
+            alt=""
+            className={styles.featureIcon}
+          />
           <h2 className={styles.featureTitle}>担当者が最終確認</h2>
           <p className={styles.featureText}>
             グループ案は必ず担当者が確認してから公開されます。
@@ -127,9 +152,13 @@ export default function TopPage() {
 
       <footer className={styles.footer}>
         <div className={styles.footerLinks}>
-          <Link to="/terms" className={styles.footerLink}>利用規約</Link>
+          <Link to="/terms" className={styles.footerLink}>
+            利用規約
+          </Link>
           <span className={styles.footerSep}>|</span>
-          <Link to="/privacy" className={styles.footerLink}>プライバシーポリシー</Link>
+          <Link to="/privacy" className={styles.footerLink}>
+            プライバシーポリシー
+          </Link>
         </div>
         <p className={styles.footerMeta}>
           © もうじゅうがりAIこうよ &nbsp;·&nbsp; v{APP_VERSION}

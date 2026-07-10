@@ -85,6 +85,11 @@ export default function NicknamePage() {
 
       <main className={`${styles.main} fade-in-up`}>
         <div className={styles.card}>
+          <img
+            src="/assets/decorations/deco_sticky_note.png"
+            alt=""
+            className={styles.cardDeco}
+          />
           <h1 className={styles.title}>ニックネームを設定する</h1>
           <p className={styles.description}>
             グループ内で表示される名前を設定できます。

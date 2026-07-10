@@ -37,6 +37,37 @@
   pointer-events: none;
 }
 
+.heroCharacter {
+  position: absolute;
+  bottom: 0;
+  right: 32px;
+  width: 130px;
+  height: auto;
+  pointer-events: none;
+}
+
+.worldBand {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 40px 32px 0;
+  text-align: center;
+}
+
+.worldBandImage {
+  width: 100%;
+  max-width: 480px;
+  height: auto;
+  margin: 0 auto;
+  display: block;
+}
+
+.worldBandText {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 24px;
+  color: #6B7285;
+}
+
 .heroInner {
   max-width: 560px;
   width: 100%;
@@ -243,8 +274,17 @@
   }
 
   .decoCompass,
-  .decoPawTrail {
+  .decoPawTrail,
+  .heroCharacter {
     display: none;
+  }
+
+  .worldBand {
+    padding: 32px 16px 0;
+  }
+
+  .worldBandImage {
+    max-width: 280px;
   }
 
   .features {

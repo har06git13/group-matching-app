@@ -82,7 +82,7 @@ export default function OrganizationDetailPage() {
   const isOwner = org.myRole === "owner";
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} bg-texture-admin`}>
       <Header homeHref="/home" onLogout={handleLogout} badge="管理者" />
 
       <main className={`${styles.main} fade-in-up`}>
@@ -101,6 +101,7 @@ export default function OrganizationDetailPage() {
               <span className={`${styles.roleBadge} ${styles[`role_${org.myRole}`]}`}>
                 {org.myRole === "owner" ? "オーナー" : "アドミン"}
               </span>
+              <img src="/assets/decorations/deco_3cs.png" alt="" className={styles.orgNameDeco} />
             </div>
             <p className={styles.orgMeta}>
               作成日: {new Date(org.createdAt).toLocaleDateString("ja-JP")}

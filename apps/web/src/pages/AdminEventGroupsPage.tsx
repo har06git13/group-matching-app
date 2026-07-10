@@ -171,7 +171,11 @@ export default function AdminEventGroupsPage() {
         <Header homeHref="/admin" onLogout={handleLogout} badge="管理者" />
         <main className={`${styles.main} fade-in-up`}>
           <div className={styles.errorCard}>
-            <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorCardDeco} />
+            <img
+              src="/assets/characters/character_kumamaru_warning.png"
+              alt="クママル"
+              className={styles.errorCardDeco}
+            />
             <p className={styles.errorMessage}>{error}</p>
             <Link to="/admin" className={styles.secondaryButton}>
               管理者トップへ戻る
@@ -198,7 +202,7 @@ export default function AdminEventGroupsPage() {
   const pastResults = groupResults.filter((r) => r.status !== "draft" && r.status !== "confirmed" && r.status !== "published");
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} bg-texture-admin`}>
       <Header homeHref="/home" onLogout={handleLogout} badge="管理者" />
 
       <main className={`${styles.main} fade-in-up`}>
@@ -270,14 +274,21 @@ export default function AdminEventGroupsPage() {
           )}
 
           {isGenerating && (
-            <p className={styles.aiWaitNote}>
+            <div className={styles.waitRow}>
               <img
-                src="/assets/icons/icon_paw_loading.svg"
-                alt=""
-                className={`${styles.waitIcon} ${styles.spinIcon}`}
+                src="/assets/characters/character_taiga_loading.png"
+                alt="タイガ副隊長"
+                className={styles.waitCharacter}
               />
-              もうじゅうたちが作戦案を考え中です…AIがグループを考えています。30秒〜1分程度かかる場合があります。しばらくお待ちください。
-            </p>
+              <p className={styles.aiWaitNote}>
+                <img
+                  src="/assets/icons/icon_paw_loading.svg"
+                  alt=""
+                  className={`${styles.waitIcon} ${styles.spinIcon}`}
+                />
+                もうじゅうたちが作戦案を考え中です…AIがグループを考えています。30秒〜1分程度かかる場合があります。しばらくお待ちください。
+              </p>
+            </div>
           )}
           {generateError && (
             <>
@@ -300,7 +311,11 @@ export default function AdminEventGroupsPage() {
         {latestDraft && (
           <section className={styles.section}>
             <div className={styles.resultIntro}>
-              <img src="/assets/decorations/deco_cards.png" alt="" className={styles.resultIntroDeco} />
+              <img
+                src="/assets/characters/character_group_result.png"
+                alt="レオ隊長、タイガ副隊長、ルルフ"
+                className={styles.resultIntroDeco}
+              />
               <div>
                 <p className={styles.resultIntroKicker}>グループ案ができました</p>
                 <p className={styles.resultIntroDesc}>
@@ -443,7 +458,11 @@ export default function AdminEventGroupsPage() {
         {confirmedResult && (
           <section className={styles.section}>
             <div className={styles.resultIntro}>
-              <img src="/assets/decorations/deco_clipboead.png" alt="" className={styles.resultIntroDeco} />
+              <img
+                src="/assets/characters/character_wanick_confirm.png"
+                alt="ワニック"
+                className={styles.resultIntroDeco}
+              />
               <div>
                 <p className={styles.resultIntroKicker}>公開前の最終確認</p>
                 <p className={styles.resultIntroDesc}>
@@ -616,7 +635,11 @@ export default function AdminEventGroupsPage() {
 
         {groupResults.length === 0 && (
           <div className={styles.emptyState}>
-            <img src="/assets/decorations/deco_board.png" alt="" className={styles.emptyStateDeco} />
+            <img
+              src="/assets/characters/character_kumamaru_empty_error.png"
+              alt="クママル"
+              className={styles.emptyStateDeco}
+            />
             <p className={styles.emptyTitle}>まだグループ案がありません</p>
             <p className={styles.emptyDesc}>
               上の「グループ案を生成する」ボタンから、AIとの作戦会議を始めましょう。

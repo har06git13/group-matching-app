@@ -261,7 +261,7 @@ export default function AdminEventDetailPage() {
   const canOperate = isAssignedAdmin;
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} bg-texture-admin`}>
       <Header homeHref="/home" onLogout={handleLogout} badge="管理者" />
 
       <main className={`${styles.main} fade-in-up`}>
@@ -281,6 +281,11 @@ export default function AdminEventDetailPage() {
         </div>
 
         <div className={styles.eventHeader}>
+          <img
+            src="/assets/decorations/deco_graph.png"
+            alt=""
+            className={styles.eventHeaderDeco}
+          />
           <div>
             <div className={styles.eventTitleRow}>
               <h1 className={styles.eventTitle}>{event.title}</h1>

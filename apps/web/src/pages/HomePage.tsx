@@ -123,6 +123,11 @@ export default function HomePage() {
       <main className={`${styles.main} fade-in-up`}>
         <section className={styles.joinSection}>
           <div className={styles.card}>
+            <img
+              src="/assets/decorations/deco_paperplane.png"
+              alt=""
+              className={styles.cardDeco}
+            />
             <div className={styles.cardTitleRow}>
               <img src="/assets/icons/icon_event_add.svg" alt="" className={styles.cardTitleIcon} />
               <h2 className={styles.cardTitle}>イベントに参加する</h2>

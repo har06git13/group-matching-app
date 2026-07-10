@@ -39,12 +39,24 @@
 }
 
 .eventHeader {
+  position: relative;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 32px;
+  padding-right: 64px;
   flex-wrap: wrap;
+}
+
+.eventHeaderDeco {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 48px;
+  height: auto;
+  opacity: 0.9;
+  pointer-events: none;
 }
 
 .eventTitleRow {
@@ -595,6 +607,14 @@
 
   .grid {
     grid-template-columns: 1fr;
+  }
+
+  .eventHeaderDeco {
+    display: none;
+  }
+
+  .eventHeader {
+    padding-right: 0;
   }
 
   .eventIdRow {

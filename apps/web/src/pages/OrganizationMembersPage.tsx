@@ -175,7 +175,7 @@ export default function OrganizationMembersPage() {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} bg-texture-admin`}>
       <Header homeHref="/home" onLogout={handleLogout} badge="管理者" />
 
       <main className={`${styles.main} fade-in-up`}>
@@ -195,6 +195,11 @@ export default function OrganizationMembersPage() {
         </div>
 
         <div className={styles.pageHeader}>
+          <img
+            src="/assets/decorations/deco_2men.png"
+            alt=""
+            className={styles.pageHeaderDeco}
+          />
           <h1 className={styles.pageTitle}>メンバー管理</h1>
           <p className={styles.pageDescription}>
             メンバーのロールを変更できます。オーナーのロールは変更できません。

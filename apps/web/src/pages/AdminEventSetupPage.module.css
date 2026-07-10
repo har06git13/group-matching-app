@@ -39,7 +39,18 @@
 }
 
 .pageHeader {
+  position: relative;
   margin-bottom: 32px;
+  padding-right: 90px;
+}
+
+.pageHeaderCharacter {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 76px;
+  height: auto;
+  pointer-events: none;
 }
 
 .pageKicker {
@@ -401,8 +412,8 @@
 }
 
 .errorCardDeco {
-  width: 64px;
-  height: 64px;
+  width: 76px;
+  height: 88px;
   object-fit: contain;
   margin: 0 auto 12px;
   display: block;
@@ -456,8 +467,8 @@
 }
 
 .proposalIntroDeco {
-  width: 56px;
-  height: 56px;
+  width: 64px;
+  height: 76px;
   object-fit: contain;
   flex-shrink: 0;
 }
@@ -771,8 +782,13 @@
     display: none;
   }
 
-  .cardDeco {
+  .cardDeco,
+  .pageHeaderCharacter {
     display: none;
+  }
+
+  .pageHeader {
+    padding-right: 0;
   }
 
   .proposalActions {

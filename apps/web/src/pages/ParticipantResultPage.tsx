@@ -85,6 +85,11 @@ export default function ParticipantResultPage() {
         <p className={styles.eventTitle}>{result.eventTitle}</p>
 
         <div className={styles.heroCard}>
+          <img
+            src="/assets/characters/character_luluf_connect_happy.png"
+            alt="ルルフ"
+            className={styles.heroCardCharacter}
+          />
           <img src="/assets/icons/icon_team_badge.svg" alt="" className={styles.heroIcon} />
           <p className={styles.heroLabel}>あなたのグループ</p>
           <h1 className={styles.groupName}>{result.group.groupName}</h1>

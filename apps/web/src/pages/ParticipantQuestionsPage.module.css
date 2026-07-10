@@ -34,7 +34,19 @@
 
 /* ページヘッダー */
 .pageHeader {
+  position: relative;
   margin-bottom: 24px;
+  padding-right: 56px;
+}
+
+.pageHeaderDeco {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: auto;
+  opacity: 0.9;
+  pointer-events: none;
 }
 
 .pageTitle {

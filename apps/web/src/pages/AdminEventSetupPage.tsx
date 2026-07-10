@@ -189,7 +189,11 @@ export default function AdminEventSetupPage() {
         <Header homeHref="/admin" onLogout={handleLogout} badge="管理者" />
         <main className={`${styles.main} fade-in-up`}>
           <div className={styles.errorCard}>
-            <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorCardDeco} />
+            <img
+              src="/assets/characters/character_kumamaru_warning.png"
+              alt="クママル"
+              className={styles.errorCardDeco}
+            />
             <p className={styles.errorMessage}>{pageError}</p>
             <Link to={`/admin/events/${eventId}`} className={styles.secondaryButton}>
               イベント詳細へ戻る
@@ -203,7 +207,7 @@ export default function AdminEventSetupPage() {
   if (!event) return null;
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} bg-texture-admin`}>
       <Header homeHref="/home" onLogout={handleLogout} badge="管理者" />
 
       <main className={`${styles.main} fade-in-up`}>
@@ -216,6 +220,11 @@ export default function AdminEventSetupPage() {
         </div>
 
         <div className={styles.pageHeader}>
+          <img
+            src="/assets/characters/character_leo_guide.png"
+            alt="レオ隊長"
+            className={styles.pageHeaderCharacter}
+          />
           <span className={styles.pageKicker}>
             <img src="/assets/icons/icon_strategy_map.svg" alt="" className={styles.kickerIcon} />
             作戦会議
@@ -368,7 +377,11 @@ export default function AdminEventSetupPage() {
         {step === "proposal" && (
           <>
             <div className={styles.proposalIntro}>
-              <img src="/assets/decorations/deco_tablet.png" alt="" className={styles.proposalIntroDeco} />
+              <img
+                src="/assets/characters/character_kuro_proposal.png"
+                alt="クロ参謀"
+                className={styles.proposalIntroDeco}
+              />
               <div>
                 <h2 className={styles.proposalIntroTitle}>AIからの作戦案</h2>
                 <p className={styles.proposalIntroDesc}>

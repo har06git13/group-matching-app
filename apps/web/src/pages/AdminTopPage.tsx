@@ -47,6 +47,7 @@ export default function AdminTopPage() {
             <div className={styles.pageTitleRow}>
               <img src="/assets/icons/icon_dashboard.svg" alt="" className={styles.pageTitleIcon} />
               <h1 className={styles.pageTitle}>管理者画面</h1>
+              <img src="/assets/decorations/deco_graph.png" alt="" className={styles.pageTitleDeco} />
             </div>
             <p className={styles.pageDescription}>管理している団体の一覧です</p>
           </div>

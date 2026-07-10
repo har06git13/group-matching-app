@@ -39,13 +39,16 @@ app.use(adminGroupsRouter);
 app.use(demoRouter);
 
 // React静的ファイル配信（本番環境）
+// コンパイル後のパス: {project_root}/apps/api/dist/apps/api/src/index.js
+// __dirname から6階層上がるとプロジェクトルート
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const clientDistPath = path.resolve(__dirname, "../../web/dist");
+const projectRoot = path.resolve(__dirname, "../../../../../../");
+const clientDistPath = path.join(projectRoot, "apps/web/dist");
 
 if (process.env.NODE_ENV === "production") {
   app.use(express.static(clientDistPath));
 
-  app.get("*", (_req, res) => {
+  app.get("/{*splat}", (_req, res) => {
     res.sendFile(path.join(clientDistPath, "index.html"));
   });
 }

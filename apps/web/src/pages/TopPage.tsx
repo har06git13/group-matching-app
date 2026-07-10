@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router";
-import { signInWithPopup } from "firebase/auth";
+import { signInWithRedirect, getRedirectResult } from "firebase/auth";
 
 import { auth, googleProvider } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
@@ -15,6 +15,14 @@ export default function TopPage() {
   const [isLoginLoading, setIsLoginLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
+  // リダイレクト後のエラー処理（成功時は onAuthStateChanged が検知して /home へ）
+  useEffect(() => {
+    getRedirectResult(auth).catch((error) => {
+      console.error("Google login failed:", error);
+      setErrorMessage("ログインに失敗しました。もう一度お試しください。");
+    });
+  }, []);
+
   // すでにログイン済みなら /home へ
   useEffect(() => {
     if (authState.status === "authenticated") {
@@ -22,18 +30,14 @@ export default function TopPage() {
     }
   }, [authState.status, navigate]);
 
-  const handleLogin = async () => {
+  const handleLogin = () => {
     setIsLoginLoading(true);
     setErrorMessage("");
-    try {
-      await signInWithPopup(auth, googleProvider);
-      navigate("/home", { replace: true });
-    } catch (error) {
+    signInWithRedirect(auth, googleProvider).catch((error) => {
       console.error("Google login failed:", error);
       setErrorMessage("ログインに失敗しました。もう一度お試しください。");
-    } finally {
       setIsLoginLoading(false);
-    }
+    });
   };
 
   if (authState.status === "loading") {

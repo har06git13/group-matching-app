@@ -50,24 +50,7 @@ export default function TopPage() {
 
   return (
     <div className={`${styles.page} bg-texture-public`}>
-      <div className={styles.infoBar}>
-        <div className={styles.infoBarInner}>
-          <Link to="/about" className={styles.infoBarLink}>
-            このシステムについて
-          </Link>
-          <span className={styles.infoBarSep}>|</span>
-          <Link to="/howto" className={styles.infoBarLink}>
-            使い方
-          </Link>
-        </div>
-      </div>
-
       <div className={styles.hero}>
-        <img
-          src="/assets/decorations/deco_compass.png"
-          alt=""
-          className={styles.decoCompass}
-        />
         <img
           src="/assets/decorations/deco_paw_print.png"
           alt=""
@@ -91,6 +74,35 @@ export default function TopPage() {
             <br />
             最終的なグループは必ず担当者が確認・承認してから公開されます。
           </p>
+
+          <div className={styles.infoBar}>
+            <Link to="/about" className={`${styles.infoBarCard} hover-lift`}>
+              <img
+                src="/assets/icons/icon_info.svg"
+                alt=""
+                className={styles.infoBarIcon}
+              />
+              <span className={styles.infoBarCardText}>このサービスについて</span>
+              <img
+                src="/assets/icons/icon_chevron.svg"
+                alt=""
+                className={styles.infoBarChevron}
+              />
+            </Link>
+            <Link to="/howto" className={`${styles.infoBarCard} hover-lift`}>
+              <img
+                src="/assets/icons/icon_map.svg"
+                alt=""
+                className={styles.infoBarIcon}
+              />
+              <span className={styles.infoBarCardText}>使い方</span>
+              <img
+                src="/assets/icons/icon_chevron.svg"
+                alt=""
+                className={styles.infoBarChevron}
+              />
+            </Link>
+          </div>
 
           <button
             className={`${styles.loginButton} hover-lift`}
@@ -162,6 +174,10 @@ export default function TopPage() {
           <span className={styles.footerSep}>|</span>
           <Link to="/privacy" className={styles.footerLink}>
             プライバシーポリシー
+          </Link>
+          <span className={styles.footerSep}>|</span>
+          <Link to="/generative-ai-policy" className={styles.footerLink}>
+            生成AIの利用について
           </Link>
         </div>
         <p className={styles.footerMeta}>

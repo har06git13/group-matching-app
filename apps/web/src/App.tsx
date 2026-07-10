@@ -21,6 +21,7 @@ import ParticipantResultPage from "./pages/ParticipantResultPage";
 import AdminEventGroupsPage from "./pages/AdminEventGroupsPage";
 import TermsPage from "./pages/TermsPage";
 import PrivacyPage from "./pages/PrivacyPage";
+import GenerativeAiPolicyPage from "./pages/GenerativeAiPolicyPage";
 import AboutPage from "./pages/AboutPage";
 import HowToPage from "./pages/HowToPage";
 
@@ -217,6 +218,7 @@ export default function App() {
       />
       <Route path="/terms" element={<TermsPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/generative-ai-policy" element={<GenerativeAiPolicyPage />} />
       <Route path="/about" element={<AboutPage />} />
       <Route path="/howto" element={<HowToPage />} />
       <Route path="*" element={<NotFoundPage />} />

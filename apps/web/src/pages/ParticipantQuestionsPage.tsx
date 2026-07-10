@@ -135,7 +135,7 @@ export default function ParticipantQuestionsPage() {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} bg-texture-participant`}>
       <Header homeHref="/home" onLogout={handleLogout} />
 
       <main className={`${styles.main} fade-in-up`}>
@@ -158,6 +158,11 @@ export default function ParticipantQuestionsPage() {
         ) : (
           <>
             <div className={styles.pageHeader}>
+              <img
+                src="/assets/decorations/deco_fukidashi.png"
+                alt=""
+                className={styles.pageHeaderDeco}
+              />
               <h1 className={styles.pageTitle}>アンケートにご回答ください</h1>
               <p className={styles.pageDesc}>
                 グループ分けのために、いくつかの質問にお答えください。

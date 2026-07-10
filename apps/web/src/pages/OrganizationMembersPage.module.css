@@ -40,7 +40,19 @@
 }
 
 .pageHeader {
+  position: relative;
   margin-bottom: 32px;
+  padding-right: 64px;
+}
+
+.pageHeaderDeco {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 48px;
+  height: auto;
+  opacity: 0.9;
+  pointer-events: none;
 }
 
 .pageTitle {
@@ -500,6 +512,14 @@
 @media (max-width: 600px) {
   .main {
     padding: 24px 16px;
+  }
+
+  .pageHeaderDeco {
+    display: none;
+  }
+
+  .pageHeader {
+    padding-right: 0;
   }
 
   .memberCard {

@@ -205,11 +205,24 @@
 }
 
 .errorCardDeco {
-  width: 64px;
-  height: 64px;
+  width: 76px;
+  height: 88px;
   object-fit: contain;
   margin: 0 auto 12px;
   display: block;
+}
+
+.waitRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.waitCharacter {
+  width: 56px;
+  height: auto;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .aiWaitNote {
@@ -280,8 +293,8 @@
 }
 
 .resultIntroDeco {
-  width: 56px;
-  height: 56px;
+  width: 72px;
+  height: 80px;
   object-fit: contain;
   flex-shrink: 0;
 }
@@ -695,8 +708,8 @@
 }
 
 .emptyStateDeco {
-  width: 96px;
-  height: 96px;
+  width: 110px;
+  height: 128px;
   object-fit: contain;
   margin: 0 auto 16px;
   display: block;
@@ -823,7 +836,8 @@
   }
 
   .generateDeco,
-  .resultIntroDeco {
+  .resultIntroDeco,
+  .waitCharacter {
     display: none;
   }
 

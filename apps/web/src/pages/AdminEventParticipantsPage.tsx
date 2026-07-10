@@ -79,7 +79,7 @@ export default function AdminEventParticipantsPage() {
   const withdrawn = participants.filter((p) => p.status === "withdrawn");
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} bg-texture-admin`}>
       <Header homeHref="/home" onLogout={handleLogout} badge="管理者" />
 
       <main className={`${styles.main} fade-in-up`}>

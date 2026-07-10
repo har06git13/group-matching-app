@@ -89,10 +89,17 @@ export default function NewEventPage() {
           <span className={styles.breadcrumbCurrent}>イベント作成</span>
         </div>
 
-        <h1 className={styles.pageTitle}>イベントを作成する</h1>
-        <p className={styles.pageDescription}>
-          イベントIDは自動で発行されます。作成後に参加者へ共有してください。
-        </p>
+        <div className={styles.pageHeader}>
+          <img
+            src="/assets/decorations/deco_flag.png"
+            alt=""
+            className={styles.pageHeaderDeco}
+          />
+          <h1 className={styles.pageTitle}>イベントを作成する</h1>
+          <p className={styles.pageDescription}>
+            イベントIDは自動で発行されます。作成後に参加者へ共有してください。
+          </p>
+        </div>
 
         <div className={styles.formCard}>
           {globalError && (

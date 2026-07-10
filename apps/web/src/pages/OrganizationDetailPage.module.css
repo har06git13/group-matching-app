@@ -58,6 +58,13 @@
   flex-wrap: wrap;
 }
 
+.orgNameDeco {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
 .orgName {
   font-size: 24px;
   font-weight: 700;

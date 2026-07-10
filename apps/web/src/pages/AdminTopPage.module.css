@@ -35,6 +35,14 @@
   flex-shrink: 0;
 }
 
+.pageTitleDeco {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  flex-shrink: 0;
+  margin-left: 4px;
+}
+
 .pageTitle {
   font-size: 24px;
   font-weight: 700;

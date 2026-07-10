@@ -25,11 +25,21 @@
 
 /* ヒーローカード */
 .heroCard {
+  position: relative;
   background: linear-gradient(135deg, #ECEBFF 0%, #F4F2F8 100%);
   border-radius: 20px;
   padding: 32px 24px;
   text-align: center;
   box-shadow: 0 6px 18px rgba(26, 32, 44, 0.08), 0 2px 6px rgba(26, 32, 44, 0.04);
+}
+
+.heroCardCharacter {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  width: 56px;
+  height: auto;
+  pointer-events: none;
 }
 
 .heroIcon {

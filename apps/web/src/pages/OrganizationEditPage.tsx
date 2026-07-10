@@ -91,7 +91,7 @@ export default function OrganizationEditPage() {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} bg-texture-admin`}>
       <Header homeHref="/home" onLogout={handleLogout} badge="管理者" />
 
       <main className={`${styles.main} fade-in-up`}>
@@ -111,6 +111,11 @@ export default function OrganizationEditPage() {
         </div>
 
         <div className={styles.card}>
+          <img
+            src="/assets/decorations/deco_clipboead.png"
+            alt=""
+            className={styles.cardDeco}
+          />
           <h1 className={styles.pageTitle}>団体情報を編集する</h1>
 
           <form onSubmit={handleSubmit} className={styles.form}>

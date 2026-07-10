@@ -38,6 +38,21 @@
   color: #6B7285;
 }
 
+.pageHeader {
+  position: relative;
+  padding-right: 70px;
+}
+
+.pageHeaderDeco {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 52px;
+  height: auto;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
 .pageTitle {
   font-size: 24px;
   font-weight: 700;
@@ -244,6 +259,14 @@
 
   .formCard {
     padding: 24px 16px;
+  }
+
+  .pageHeaderDeco {
+    display: none;
+  }
+
+  .pageHeader {
+    padding-right: 0;
   }
 
   .formActions {

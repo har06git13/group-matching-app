@@ -65,6 +65,11 @@ export default function TopPage() {
           alt=""
           className={styles.decoPawTrail}
         />
+        <img
+          src="/assets/characters/character_leo_welcome.png"
+          alt="レオ隊長"
+          className={styles.heroCharacter}
+        />
         <div className={styles.heroInner}>
           <h1 className={styles.srOnly}>もうじゅうがりAIこうよ</h1>
           <img
@@ -96,6 +101,17 @@ export default function TopPage() {
             <p className={styles.error}>{errorMessage}</p>
           )}
         </div>
+      </div>
+
+      <div className={styles.worldBand}>
+        <img
+          src="/assets/characters/all_character.png"
+          alt="もうじゅうたちのAI探検隊"
+          className={styles.worldBandImage}
+        />
+        <p className={styles.worldBandText}>
+          猛獣たちのAI探検隊が、あなたのイベント運営をサポートします。
+        </p>
       </div>
 
       <div className={styles.features}>

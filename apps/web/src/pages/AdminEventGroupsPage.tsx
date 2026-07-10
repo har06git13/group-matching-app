@@ -7,6 +7,7 @@ import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import type { GroupResult, Event, OrganizationRole } from "@mouju/shared";
 import LoadingPage from "../components/LoadingPage";
+import Header from "../components/Header";
 import styles from "./AdminEventGroupsPage.module.css";
 
 const STATUS_LABELS: Record<string, string> = {
@@ -166,17 +167,15 @@ export default function AdminEventGroupsPage() {
 
   if (error) {
     return (
-      <div className={styles.page}>
-        <header className={styles.header}>
-          <Link to="/admin" className={styles.logo}>
-            もうじゅうがりAIこうよ
-          </Link>
-          <button className={styles.logoutButton} onClick={handleLogout}>
-            ログアウト
-          </button>
-        </header>
-        <main className={styles.main}>
+      <div className={`${styles.page} bg-texture-admin`}>
+        <Header homeHref="/admin" onLogout={handleLogout} badge="管理者" />
+        <main className={`${styles.main} fade-in-up`}>
           <div className={styles.errorCard}>
+            <img
+              src="/assets/characters/character_kumamaru_warning.png"
+              alt="クママル"
+              className={styles.errorCardDeco}
+            />
             <p className={styles.errorMessage}>{error}</p>
             <Link to="/admin" className={styles.secondaryButton}>
               管理者トップへ戻る
@@ -203,17 +202,10 @@ export default function AdminEventGroupsPage() {
   const pastResults = groupResults.filter((r) => r.status !== "draft" && r.status !== "confirmed" && r.status !== "published");
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <Link to="/home" className={styles.logo}>
-          もうじゅうがりAIこうよ
-        </Link>
-        <button className={styles.logoutButton} onClick={handleLogout}>
-          ログアウト
-        </button>
-      </header>
+    <div className={`${styles.page} bg-texture-admin`}>
+      <Header homeHref="/home" onLogout={handleLogout} badge="管理者" />
 
-      <main className={styles.main}>
+      <main className={`${styles.main} fade-in-up`}>
         <div className={styles.breadcrumb}>
           <Link to="/admin" className={styles.breadcrumbLink}>
             管理者トップ
@@ -249,26 +241,29 @@ export default function AdminEventGroupsPage() {
         {/* 生成アクション */}
         <div className={styles.generateSection}>
           <div className={styles.generateInfo}>
-            <p className={styles.generateLabel}>グループ生成回数</p>
-            <p className={styles.generateCount}>
-              {event.currentGenerationCount} / {event.maxGenerationCount}
-            </p>
-            {remainingGenerations > 0 && (
-              <p className={styles.generateRemaining}>あと{remainingGenerations}回生成できます</p>
-            )}
-            {remainingGenerations === 0 && (
-              <p className={styles.generateLimitReached}>生成回数の上限に達しました</p>
-            )}
-            {event.status === "published" && (
-              <p className={styles.generateDisabledNote}>
-                公開中は再生成できません。公開取り消し後に行ってください。
+            <img src="/assets/decorations/deco_board.png" alt="" className={styles.generateDeco} />
+            <div>
+              <p className={styles.generateLabel}>グループ生成回数</p>
+              <p className={styles.generateCount}>
+                {event.currentGenerationCount} / {event.maxGenerationCount}
               </p>
-            )}
+              {remainingGenerations > 0 && (
+                <p className={styles.generateRemaining}>あと{remainingGenerations}回生成できます</p>
+              )}
+              {remainingGenerations === 0 && (
+                <p className={styles.generateLimitReached}>生成回数の上限に達しました</p>
+              )}
+              {event.status === "published" && (
+                <p className={styles.generateDisabledNote}>
+                  公開中は再生成できません。公開取り消し後に行ってください。
+                </p>
+              )}
+            </div>
           </div>
 
           {canOperate ? (
             <button
-              className={styles.generateButton}
+              className={`${styles.generateButton} hover-lift`}
               onClick={handleGenerate}
               disabled={!canGenerate || isGenerating}
             >
@@ -279,13 +274,28 @@ export default function AdminEventGroupsPage() {
           )}
 
           {isGenerating && (
-            <p className={styles.aiWaitNote}>
-              AIがグループを考えています。30秒〜1分程度かかる場合があります。しばらくお待ちください。
-            </p>
+            <div className={styles.waitRow}>
+              <img
+                src="/assets/characters/character_taiga_loading.png"
+                alt="タイガ副隊長"
+                className={styles.waitCharacter}
+              />
+              <p className={styles.aiWaitNote}>
+                <img
+                  src="/assets/icons/icon_paw_loading.svg"
+                  alt=""
+                  className={`${styles.waitIcon} ${styles.spinIcon}`}
+                />
+                もうじゅうたちが作戦案を考え中です…AIがグループを考えています。30秒〜1分程度かかる場合があります。しばらくお待ちください。
+              </p>
+            </div>
           )}
           {generateError && (
             <>
-              <p className={styles.generateError}>{generateError}</p>
+              <p className={styles.generateError}>
+                <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorIcon} />
+                {generateError}
+              </p>
               <p className={styles.retryHint}>上のボタンから再度お試しください。</p>
             </>
           )}
@@ -300,6 +310,20 @@ export default function AdminEventGroupsPage() {
         {/* 最新のグループ案 */}
         {latestDraft && (
           <section className={styles.section}>
+            <div className={styles.resultIntro}>
+              <img
+                src="/assets/characters/character_group_result.png"
+                alt="レオ隊長、タイガ副隊長、ルルフ"
+                className={styles.resultIntroDeco}
+              />
+              <div>
+                <p className={styles.resultIntroKicker}>グループ案ができました</p>
+                <p className={styles.resultIntroDesc}>
+                  参加者の回答をもとに、話しやすさを意識したチーム編成案を作成しました。
+                </p>
+              </div>
+            </div>
+
             <div className={styles.sectionHeader}>
               <h2 className={styles.sectionTitle}>
                 最新のグループ案（第{latestDraft.generationNo}案）
@@ -333,7 +357,10 @@ export default function AdminEventGroupsPage() {
               {latestDraft.groups.map((group) => (
                 <div key={group.groupId} className={styles.groupCard}>
                   <div className={styles.groupCardHeader}>
-                    <h3 className={styles.groupName}>{group.groupName}</h3>
+                    <div className={styles.groupNameRow}>
+                      <img src="/assets/icons/icon_team_badge.svg" alt="" className={styles.groupNameIcon} />
+                      <h3 className={styles.groupName}>{group.groupName}</h3>
+                    </div>
                     <span className={styles.groupMemberCount}>{group.members.length}人</span>
                   </div>
 
@@ -360,7 +387,10 @@ export default function AdminEventGroupsPage() {
 
                   {group.conversationStarters.length > 0 && (
                     <div className={styles.groupSection}>
-                      <p className={styles.groupSectionLabel}>会話のきっかけ</p>
+                      <p className={styles.groupSectionLabel}>
+                        <img src="/assets/icons/icon_sparkle_message.svg" alt="" className={styles.sectionLabelIcon} />
+                        会話のきっかけ
+                      </p>
                       <ul className={styles.startersList}>
                         {group.conversationStarters.map((s, i) => (
                           <li key={i} className={styles.starterItem}>
@@ -395,13 +425,18 @@ export default function AdminEventGroupsPage() {
             </div>
 
             <div className={styles.actionArea}>
-              {actionError && <p className={styles.actionError}>{actionError}</p>}
+              {actionError && (
+                <p className={styles.actionError}>
+                  <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorIcon} />
+                  {actionError}
+                </p>
+              )}
               {actionSuccess && <p className={styles.actionSuccess}>{actionSuccess}</p>}
               {canOperate ? (
                 <>
                   <div className={styles.actionButtons}>
                     <button
-                      className={styles.confirmButton}
+                      className={`${styles.confirmButton} hover-lift`}
                       onClick={() => handleConfirm(latestDraft.groupResultId)}
                       disabled={isActioning}
                     >
@@ -422,6 +457,20 @@ export default function AdminEventGroupsPage() {
         {/* 確定済みグループ案（公開前） */}
         {confirmedResult && (
           <section className={styles.section}>
+            <div className={styles.resultIntro}>
+              <img
+                src="/assets/characters/character_wanick_confirm.png"
+                alt="ワニック"
+                className={styles.resultIntroDeco}
+              />
+              <div>
+                <p className={styles.resultIntroKicker}>公開前の最終確認</p>
+                <p className={styles.resultIntroDesc}>
+                  内容をご確認のうえ、問題なければ参加者へ公開してください。
+                </p>
+              </div>
+            </div>
+
             <div className={styles.sectionHeader}>
               <h2 className={styles.sectionTitle}>
                 確定済みのグループ案（第{confirmedResult.generationNo}案）
@@ -442,7 +491,10 @@ export default function AdminEventGroupsPage() {
               {confirmedResult.groups.map((group) => (
                 <div key={group.groupId} className={styles.groupCard}>
                   <div className={styles.groupCardHeader}>
-                    <h3 className={styles.groupName}>{group.groupName}</h3>
+                    <div className={styles.groupNameRow}>
+                      <img src="/assets/icons/icon_team_badge.svg" alt="" className={styles.groupNameIcon} />
+                      <h3 className={styles.groupName}>{group.groupName}</h3>
+                    </div>
                     <span className={styles.groupMemberCount}>{group.members.length}人</span>
                   </div>
                   {group.participantSummary && (
@@ -453,7 +505,10 @@ export default function AdminEventGroupsPage() {
                   )}
                   {group.conversationStarters.length > 0 && (
                     <div className={styles.groupSection}>
-                      <p className={styles.groupSectionLabel}>会話のきっかけ</p>
+                      <p className={styles.groupSectionLabel}>
+                        <img src="/assets/icons/icon_sparkle_message.svg" alt="" className={styles.sectionLabelIcon} />
+                        会話のきっかけ
+                      </p>
                       <ul className={styles.startersList}>
                         {group.conversationStarters.map((s, i) => (
                           <li key={i} className={styles.starterItem}>{s}</li>
@@ -466,16 +521,22 @@ export default function AdminEventGroupsPage() {
             </div>
 
             <div className={styles.actionArea}>
-              {actionError && <p className={styles.actionError}>{actionError}</p>}
+              {actionError && (
+                <p className={styles.actionError}>
+                  <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorIcon} />
+                  {actionError}
+                </p>
+              )}
               {actionSuccess && <p className={styles.actionSuccess}>{actionSuccess}</p>}
               {canOperate ? (
                 <>
                   <div className={styles.actionButtons}>
                     <button
-                      className={styles.publishButton}
+                      className={`${styles.publishButton} hover-lift`}
                       onClick={() => handlePublish(confirmedResult.groupResultId)}
                       disabled={isActioning}
                     >
+                      <img src="/assets/decorations/deco_megaphone.png" alt="" className={styles.publishButtonIcon} />
                       {isActioning ? "処理中..." : "参加者に結果を公開する"}
                     </button>
                   </div>
@@ -513,7 +574,10 @@ export default function AdminEventGroupsPage() {
               {publishedResult.groups.map((group) => (
                 <div key={group.groupId} className={styles.groupCard}>
                   <div className={styles.groupCardHeader}>
-                    <h3 className={styles.groupName}>{group.groupName}</h3>
+                    <div className={styles.groupNameRow}>
+                      <img src="/assets/icons/icon_team_badge.svg" alt="" className={styles.groupNameIcon} />
+                      <h3 className={styles.groupName}>{group.groupName}</h3>
+                    </div>
                     <span className={styles.groupMemberCount}>{group.members.length}人</span>
                   </div>
                   {group.participantSummary && (
@@ -524,7 +588,10 @@ export default function AdminEventGroupsPage() {
                   )}
                   {group.conversationStarters.length > 0 && (
                     <div className={styles.groupSection}>
-                      <p className={styles.groupSectionLabel}>会話のきっかけ</p>
+                      <p className={styles.groupSectionLabel}>
+                        <img src="/assets/icons/icon_sparkle_message.svg" alt="" className={styles.sectionLabelIcon} />
+                        会話のきっかけ
+                      </p>
                       <ul className={styles.startersList}>
                         {group.conversationStarters.map((s, i) => (
                           <li key={i} className={styles.starterItem}>{s}</li>
@@ -537,7 +604,12 @@ export default function AdminEventGroupsPage() {
             </div>
 
             <div className={styles.actionArea}>
-              {actionError && <p className={styles.actionError}>{actionError}</p>}
+              {actionError && (
+                <p className={styles.actionError}>
+                  <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorIcon} />
+                  {actionError}
+                </p>
+              )}
               {actionSuccess && <p className={styles.actionSuccess}>{actionSuccess}</p>}
               {canOperate ? (
                 <>
@@ -563,9 +635,14 @@ export default function AdminEventGroupsPage() {
 
         {groupResults.length === 0 && (
           <div className={styles.emptyState}>
-            <p className={styles.emptyTitle}>グループ案がまだありません</p>
+            <img
+              src="/assets/characters/character_kumamaru_empty_error.png"
+              alt="クママル"
+              className={styles.emptyStateDeco}
+            />
+            <p className={styles.emptyTitle}>まだグループ案がありません</p>
             <p className={styles.emptyDesc}>
-              上の「グループ案を生成する」ボタンからAIにグループ案を作成させてください。
+              上の「グループ案を生成する」ボタンから、AIとの作戦会議を始めましょう。
             </p>
           </div>
         )}

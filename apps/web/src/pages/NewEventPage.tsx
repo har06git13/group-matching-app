@@ -4,6 +4,7 @@ import { signOut } from "firebase/auth";
 
 import { auth } from "../lib/firebase";
 import { apiClient } from "../lib/apiClient";
+import Header from "../components/Header";
 import styles from "./NewEventPage.module.css";
 
 export default function NewEventPage() {
@@ -69,17 +70,10 @@ export default function NewEventPage() {
   if (!organizationId) return null;
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <Link to="/admin" className={styles.logo}>
-          もうじゅうがりAIこうよ
-        </Link>
-        <button className={styles.logoutButton} onClick={handleLogout}>
-          ログアウト
-        </button>
-      </header>
+    <div className={`${styles.page} bg-texture-admin`}>
+      <Header homeHref="/admin" onLogout={handleLogout} badge="管理者" />
 
-      <main className={styles.main}>
+      <main className={`${styles.main} fade-in-up`}>
         <div className={styles.breadcrumb}>
           <Link to="/admin" className={styles.breadcrumbLink}>
             管理者トップ
@@ -95,13 +89,25 @@ export default function NewEventPage() {
           <span className={styles.breadcrumbCurrent}>イベント作成</span>
         </div>
 
-        <h1 className={styles.pageTitle}>イベントを作成する</h1>
-        <p className={styles.pageDescription}>
-          イベントIDは自動で発行されます。作成後に参加者へ共有してください。
-        </p>
+        <div className={styles.pageHeader}>
+          <img
+            src="/assets/decorations/deco_flag.png"
+            alt=""
+            className={styles.pageHeaderDeco}
+          />
+          <h1 className={styles.pageTitle}>イベントを作成する</h1>
+          <p className={styles.pageDescription}>
+            イベントIDは自動で発行されます。作成後に参加者へ共有してください。
+          </p>
+        </div>
 
         <div className={styles.formCard}>
-          {globalError && <p className={styles.globalError}>{globalError}</p>}
+          {globalError && (
+            <p className={styles.globalError}>
+              <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorIcon} />
+              {globalError}
+            </p>
+          )}
 
           <form onSubmit={handleSubmit}>
             <div className={styles.formGroup}>

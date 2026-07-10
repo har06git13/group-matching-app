@@ -1,36 +1,10 @@
 .page {
   min-height: 100vh;
   background-color: #FBFAFD;
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 32px;
-  background: #FFFFFF;
-  border-bottom: 1px solid #E8E6F0;
-}
-
-.logo {
-  font-size: 16px;
-  font-weight: 700;
-  color: #5961D8;
-  text-decoration: none;
-}
-
-.logoutButton {
-  font-size: 14px;
-  color: #6B7285;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 8px;
-}
-
-.logoutButton:hover {
-  background-color: #F4F2F8;
+  background-image:
+    radial-gradient(circle at top right, rgba(236, 235, 255, 0.6), transparent 45%),
+    radial-gradient(circle at bottom left, rgba(244, 226, 200, 0.35), transparent 40%);
+  background-attachment: fixed;
 }
 
 .main {
@@ -145,6 +119,13 @@
   flex-wrap: wrap;
 }
 
+.generateDeco {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
 .generateLabel {
   font-size: 13px;
   font-weight: 600;
@@ -205,6 +186,9 @@
 }
 
 .generateError {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   font-size: 14px;
   color: #E46A6A;
   margin: 0;
@@ -213,11 +197,62 @@
   border-radius: 8px;
 }
 
+.errorIcon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.errorCardDeco {
+  width: 76px;
+  height: 88px;
+  object-fit: contain;
+  margin: 0 auto 12px;
+  display: block;
+}
+
+.waitRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.waitCharacter {
+  width: 56px;
+  height: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
 .aiWaitNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 13px;
   color: #6B7285;
   margin: 0;
   line-height: 1.6;
+}
+
+.waitIcon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.spinIcon {
+  animation: spin 2.2s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .retryHint {
@@ -245,6 +280,37 @@
 /* セクション共通 */
 .section {
   margin-bottom: 40px;
+}
+
+.resultIntro {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: linear-gradient(135deg, #ECEBFF 0%, #FBFAFD 100%);
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin-bottom: 20px;
+}
+
+.resultIntroDeco {
+  width: 72px;
+  height: 80px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.resultIntroKicker {
+  font-size: 16px;
+  font-weight: 700;
+  color: #283142;
+  margin: 0 0 4px;
+}
+
+.resultIntroDesc {
+  font-size: 13px;
+  color: #6B7285;
+  margin: 0;
+  line-height: 1.6;
 }
 
 .sectionHeader {
@@ -376,6 +442,20 @@
   gap: 8px;
 }
 
+.groupNameRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.groupNameIcon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
 .groupName {
   font-size: 16px;
   font-weight: 700;
@@ -399,12 +479,22 @@
 }
 
 .groupSectionLabel {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   font-size: 11px;
   font-weight: 600;
   color: #98A1B2;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   margin: 0 0 6px;
+}
+
+.sectionLabelIcon {
+  width: 13px;
+  height: 13px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .groupSectionText {
@@ -525,6 +615,9 @@
 }
 
 .publishButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 12px 28px;
   font-size: 15px;
   font-weight: 600;
@@ -534,6 +627,13 @@
   border-radius: 12px;
   cursor: pointer;
   transition: background-color 0.15s, opacity 0.15s;
+}
+
+.publishButtonIcon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .publishButton:hover:not(:disabled) {
@@ -567,6 +667,9 @@
 }
 
 .actionError {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   font-size: 14px;
   color: #E46A6A;
   margin: 0;
@@ -586,7 +689,10 @@
 
 .actionNote {
   font-size: 13px;
-  color: #6B7285;
+  color: #6B5A3E;
+  background: #FBF3E7;
+  border-radius: 8px;
+  padding: 10px 14px;
   margin: 0;
   line-height: 1.6;
 }
@@ -599,6 +705,14 @@
   text-align: center;
   box-shadow: 0 2px 8px rgba(108, 99, 183, 0.08);
   margin-bottom: 32px;
+}
+
+.emptyStateDeco {
+  width: 110px;
+  height: 128px;
+  object-fit: contain;
+  margin: 0 auto 16px;
+  display: block;
 }
 
 .emptyTitle {
@@ -702,10 +816,6 @@
 }
 
 @media (max-width: 640px) {
-  .header {
-    padding: 12px 16px;
-  }
-
   .main {
     padding: 24px 16px;
   }
@@ -723,6 +833,12 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;
+  }
+
+  .generateDeco,
+  .resultIntroDeco,
+  .waitCharacter {
+    display: none;
   }
 
   .generateButton {

@@ -7,6 +7,7 @@ import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import type { Organization, OrganizationRole, Event } from "@mouju/shared";
 import LoadingPage from "../components/LoadingPage";
+import Header from "../components/Header";
 import styles from "./OrganizationDetailPage.module.css";
 
 type OrgWithRole = Organization & { myRole: OrganizationRole };
@@ -79,17 +80,11 @@ export default function OrganizationDetailPage() {
 
   if (error) {
     return (
-      <div className={styles.page}>
-        <header className={styles.header}>
-          <Link to="/admin" className={styles.logo}>
-            もうじゅうがりAIこうよ
-          </Link>
-          <button className={styles.logoutButton} onClick={handleLogout}>
-            ログアウト
-          </button>
-        </header>
-        <main className={styles.main}>
+      <div className={`${styles.page} bg-texture-admin`}>
+        <Header homeHref="/admin" onLogout={handleLogout} badge="管理者" />
+        <main className={`${styles.main} fade-in-up`}>
           <div className={styles.errorCard}>
+            <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorCardDeco} />
             <p className={styles.errorMessage}>{error}</p>
             <Link to="/admin" className={styles.secondaryButton}>
               管理者トップへ戻る
@@ -105,17 +100,10 @@ export default function OrganizationDetailPage() {
   const isOwner = org.myRole === "owner";
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <Link to="/home" className={styles.logo}>
-          もうじゅうがりAIこうよ
-        </Link>
-        <button className={styles.logoutButton} onClick={handleLogout}>
-          ログアウト
-        </button>
-      </header>
+    <div className={`${styles.page} bg-texture-admin`}>
+      <Header homeHref="/home" onLogout={handleLogout} badge="管理者" />
 
-      <main className={styles.main}>
+      <main className={`${styles.main} fade-in-up`}>
         <div className={styles.breadcrumb}>
           <Link to="/admin" className={styles.breadcrumbLink}>
             管理者トップ
@@ -131,6 +119,7 @@ export default function OrganizationDetailPage() {
               <span className={`${styles.roleBadge} ${styles[`role_${org.myRole}`]}`}>
                 {org.myRole === "owner" ? "オーナー" : "アドミン"}
               </span>
+              <img src="/assets/decorations/deco_3cs.png" alt="" className={styles.orgNameDeco} />
             </div>
             <p className={styles.orgMeta}>
               作成日: {new Date(org.createdAt).toLocaleDateString("ja-JP")}
@@ -168,6 +157,7 @@ export default function OrganizationDetailPage() {
 
           {events.length === 0 ? (
             <div className={styles.emptyCard}>
+              <img src="/assets/decorations/deco_flag.png" alt="" className={styles.emptyCardDeco} />
               <p className={styles.emptyText}>まだイベントがありません</p>
               <p className={styles.emptySubText}>
                 「イベントを作成」からはじめましょう
@@ -179,7 +169,7 @@ export default function OrganizationDetailPage() {
                 <Link
                   key={ev.eventId}
                   to={`/admin/events/${ev.eventId}`}
-                  className={styles.eventCard}
+                  className={`${styles.eventCard} hover-lift`}
                 >
                   <div className={styles.eventCardMain}>
                     <span className={styles.eventTitle}>{ev.title}</span>

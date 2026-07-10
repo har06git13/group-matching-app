@@ -1,12 +1,16 @@
 .page {
   min-height: 100vh;
   background-color: #FBFAFD;
-  padding: 48px 16px 64px;
+  background-image:
+    radial-gradient(circle at top right, rgba(236, 235, 255, 0.6), transparent 45%),
+    radial-gradient(circle at bottom left, rgba(244, 226, 200, 0.35), transparent 40%);
+  background-attachment: fixed;
 }
 
 .inner {
   max-width: 720px;
   margin: 0 auto;
+  padding: 48px 16px 64px;
 }
 
 .title {

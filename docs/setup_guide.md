@@ -395,30 +395,50 @@ Google Cloud Consoleで以下を有効化する。
 
 ### 12.3 デプロイの大まかな流れ
 
-実際のコマンドは実装後のDockerfileとpackage.jsonに合わせる。
+Viteのビルドは `docker build` 時に行われる。Firebase設定値はバンドルに埋め込まれるため、`--build-arg` で渡す。
 
 ```powershell
+# ローカルでビルド確認
 npm run build
-docker build -t moju-ai .
+
+# Dockerイメージをビルド（VITE_* を --build-arg で渡す）
+docker build -t moju-ai . `
+  --build-arg VITE_FIREBASE_API_KEY=<値> `
+  --build-arg VITE_FIREBASE_AUTH_DOMAIN=<値> `
+  --build-arg VITE_FIREBASE_PROJECT_ID=<値> `
+  --build-arg VITE_FIREBASE_STORAGE_BUCKET=<値> `
+  --build-arg VITE_FIREBASE_MESSAGING_SENDER_ID=<値> `
+  --build-arg VITE_FIREBASE_APP_ID=<値>
 ```
 
-Google Cloud CLIを使う場合のイメージ：
+`gcloud run deploy --source .` を使う場合：
 
 ```powershell
 gcloud run deploy moju-ai `
   --source . `
   --region asia-northeast1 `
-  --allow-unauthenticated
+  --allow-unauthenticated `
+  --build-env-vars "VITE_FIREBASE_API_KEY=<値>,VITE_FIREBASE_AUTH_DOMAIN=<値>,VITE_FIREBASE_PROJECT_ID=<値>,VITE_FIREBASE_STORAGE_BUCKET=<値>,VITE_FIREBASE_MESSAGING_SENDER_ID=<値>,VITE_FIREBASE_APP_ID=<値>"
 ```
 
 ### 12.4 環境変数・Secret設定
 
-Cloud Runに以下を設定する。
+**ビルド時変数**（`--build-arg` で渡す、ランタイムには不要）：
+
+```env
+VITE_FIREBASE_API_KEY=
+VITE_FIREBASE_AUTH_DOMAIN=
+VITE_FIREBASE_PROJECT_ID=
+VITE_FIREBASE_STORAGE_BUCKET=
+VITE_FIREBASE_MESSAGING_SENDER_ID=
+VITE_FIREBASE_APP_ID=
+```
+
+**ランタイム変数**（Cloud Run サービスの「変数とシークレット」に設定）：
 
 ```env
 NODE_ENV=production
-FIREBASE_PROJECT_ID=
-GOOGLE_CLOUD_PROJECT=group-matching-app-6f7b8
+GOOGLE_CLOUD_PROJECT=
 GOOGLE_CLOUD_LOCATION=asia-northeast1
 ```
 

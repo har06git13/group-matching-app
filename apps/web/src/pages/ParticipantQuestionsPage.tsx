@@ -7,6 +7,7 @@ import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import type { EventQuestion } from "@mouju/shared";
 import LoadingPage from "../components/LoadingPage";
+import Header from "../components/Header";
 import styles from "./ParticipantQuestionsPage.module.css";
 
 type AnswerMap = Record<string, string | string[]>;
@@ -120,13 +121,11 @@ export default function ParticipantQuestionsPage() {
 
   if (pageError) {
     return (
-      <div className={styles.page}>
-        <header className={styles.header}>
-          <Link to="/home" className={styles.logo}>もうじゅうがりAIこうよ</Link>
-          <button className={styles.logoutButton} onClick={handleLogout}>ログアウト</button>
-        </header>
-        <main className={styles.main}>
+      <div className={`${styles.page} bg-texture-participant`}>
+        <Header homeHref="/home" onLogout={handleLogout} />
+        <main className={`${styles.main} fade-in-up`}>
           <div className={styles.errorCard}>
+            <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorCardDeco} />
             <p className={styles.errorMessage}>{pageError}</p>
             <Link to="/home" className={styles.secondaryButton}>ホームへ戻る</Link>
           </div>
@@ -136,16 +135,13 @@ export default function ParticipantQuestionsPage() {
   }
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <Link to="/home" className={styles.logo}>もうじゅうがりAIこうよ</Link>
-        <button className={styles.logoutButton} onClick={handleLogout}>ログアウト</button>
-      </header>
+    <div className={`${styles.page} bg-texture-participant`}>
+      <Header homeHref="/home" onLogout={handleLogout} />
 
-      <main className={styles.main}>
+      <main className={`${styles.main} fade-in-up`}>
         {isDone ? (
           <div className={styles.doneCard}>
-            <div className={styles.doneIcon}>✓</div>
+            <img src="/assets/decorations/deco_flag.png" alt="" className={styles.doneDeco} />
             <h1 className={styles.doneTitle}>回答を送信しました</h1>
             <p className={styles.doneDesc}>
               ご回答ありがとうございます。グループ分けの結果が公開されるまで、しばらくお待ちください。
@@ -162,6 +158,11 @@ export default function ParticipantQuestionsPage() {
         ) : (
           <>
             <div className={styles.pageHeader}>
+              <img
+                src="/assets/decorations/deco_fukidashi.png"
+                alt=""
+                className={styles.pageHeaderDeco}
+              />
               <h1 className={styles.pageTitle}>アンケートにご回答ください</h1>
               <p className={styles.pageDesc}>
                 グループ分けのために、いくつかの質問にお答えください。
@@ -257,7 +258,12 @@ export default function ParticipantQuestionsPage() {
               ))}
             </div>
 
-            {saveError && <p className={styles.saveError}>{saveError}</p>}
+            {saveError && (
+              <p className={styles.saveError}>
+                <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorIcon} />
+                {saveError}
+              </p>
+            )}
 
             <div className={styles.submitWrap}>
               {!allRequiredFilled && (

@@ -1,10 +1,12 @@
 import { Link } from "react-router";
+import Header from "../components/Header";
 import styles from "./StaticPage.module.css";
 
 export default function TermsPage() {
   return (
-    <div className={styles.page}>
-      <div className={styles.inner}>
+    <div className={`${styles.page} bg-texture-public`}>
+      <Header homeHref="/" />
+      <div className={`${styles.inner} fade-in-up`}>
         <h1 className={styles.title}>利用規約</h1>
 
         <section className={styles.section}>

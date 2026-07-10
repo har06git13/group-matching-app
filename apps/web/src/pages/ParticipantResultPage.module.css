@@ -1,22 +1,10 @@
 .page {
   min-height: 100vh;
   background-color: #FBFAFD;
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 24px;
-  background: #FFFFFF;
-  border-bottom: 1px solid #E8E6F0;
-}
-
-.logo {
-  font-size: 15px;
-  font-weight: 700;
-  color: #5961D8;
-  text-decoration: none;
+  background-image:
+    radial-gradient(circle at top right, rgba(236, 235, 255, 0.6), transparent 45%),
+    radial-gradient(circle at bottom left, rgba(244, 226, 200, 0.35), transparent 40%);
+  background-attachment: fixed;
 }
 
 .main {
@@ -37,11 +25,29 @@
 
 /* ヒーローカード */
 .heroCard {
+  position: relative;
   background: linear-gradient(135deg, #ECEBFF 0%, #F4F2F8 100%);
   border-radius: 20px;
   padding: 32px 24px;
   text-align: center;
   box-shadow: 0 6px 18px rgba(26, 32, 44, 0.08), 0 2px 6px rgba(26, 32, 44, 0.04);
+}
+
+.heroCardCharacter {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  width: 56px;
+  height: auto;
+  pointer-events: none;
+}
+
+.heroIcon {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  margin: 0 auto 8px;
+  display: block;
 }
 
 .heroLabel {
@@ -139,8 +145,10 @@
 
 .starterBullet {
   flex-shrink: 0;
-  font-size: 16px;
-  margin-top: 1px;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  margin-top: 2px;
 }
 
 /* 未公開カード */
@@ -155,8 +163,11 @@
 }
 
 .notReadyIcon {
-  font-size: 40px;
-  margin-bottom: 16px;
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  margin: 0 auto 16px;
+  display: block;
 }
 
 .notReadyTitle {

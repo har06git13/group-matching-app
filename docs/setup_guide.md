@@ -1,6 +1,6 @@
 # もうじゅうがりAIこうよ setup_guide.md
 
-最終更新: 2026年6月23日
+最終更新: 2026年6月26日
 
 ## 1. このファイルの目的
 
@@ -13,7 +13,7 @@ Claude Codeだけでは完了できない以下の作業を扱う。
 - Firebase Auth設定
 - Firestore設定
 - Firebase Admin SDK設定
-- Gemini APIキー取得
+- Vertex AI / Gemini設定（ADC認証）
 - Secret Manager設定
 - Cloud Runデプロイ
 - `.env` 作成
@@ -31,8 +31,9 @@ APIキーや秘密情報は、チャットやGitHubに貼らないこと。
 4. Firestoreを有効化する
 5. Firebase Web App設定を取得する
 6. Firebase Admin SDK用の設定を準備する
-7. Gemini APIキーを取得する
-8. ローカル用 .env を作る
+7. Google CloudでGemini Enterprise Agent Platformを有効化する
+8. gcloud auth application-default login でADC認証を設定する
+9. ローカル用 .env を作る
 9. ローカルで起動確認する
 10. Google CloudでCloud Run関連APIを有効化する
 11. Secret ManagerにAPIキーを登録する
@@ -228,32 +229,61 @@ GOOGLE_APPLICATION_CREDENTIALS=C:\path\to\service-account.json
 
 ---
 
-## 9. Gemini APIキー取得
+## 9. Vertex AI / Gemini設定（ADC認証）
 
 ### 9.1 目的
 
-AIによる質問生成、回答分析、グループ生成を行うためにGemini APIキーを取得する。
+AIによる質問生成、回答分析、グループ生成を行うために、Vertex AI / Gemini Enterprise Agent Platformを使用できる状態にする。
 
-### 9.2 手順
+Google Cloudプロジェクトに紐づく認証を使用するため、**Gemini APIキーは不要**。
 
-1. Google AI StudioまたはGoogle CloudのGemini API設定画面を開く。
-2. APIキーを作成する。
-3. ローカル開発用に `.env` へ設定する。
+### 9.2 Google CloudでGemini Enterprise Agent Platformを有効化する
 
-```env
-GEMINI_API_KEY=
-GEMINI_MODEL=
+> **注意**: Google Cloud ConsoleではVertex AI APIが「Gemini Enterprise Agent Platform」という名称で表示されるようになった。検索する際は `Gemini Enterprise Agent Platform` または `aiplatform` で検索する。
+
+1. Google Cloud Consoleを開く。
+2. 対象プロジェクト（`group-matching-app-6f7b8`）を選択する。
+3. 「APIとサービス」→「APIを有効にする」を開く。
+4. `Gemini Enterprise Agent Platform` を検索して有効化する（見つからない場合は `aiplatform` で検索する）。
+
+### 9.3 ローカル開発：ADC認証を設定する
+
+ローカル開発では、`gcloud` CLIでADC（Application Default Credentials）を設定する。
+
+```powershell
+gcloud auth application-default login
 ```
 
-`GEMINI_MODEL` は、実装時点で利用可能な軽量モデルを選ぶ。  
-モデル名は実装時点の公式情報に合わせて変更してよい。
+ブラウザでGoogleアカウントの認証が求められる。対象プロジェクトにアクセス権限があるアカウントでログインする。
 
-### 9.3 注意
+設定後、Express APIはADCを自動的に使用してVertex AIを呼び出す。APIキーの手動設定は不要。
 
-- Gemini APIキーをGitに含めない。
-- フロントエンドに露出させない。
-- React側から直接Gemini APIを呼ばない。
-- Express API側から呼ぶ。
+### 9.4 ローカル用 `.env` に設定する値
+
+```env
+GOOGLE_CLOUD_PROJECT=group-matching-app-6f7b8
+GOOGLE_CLOUD_LOCATION=asia-northeast1
+```
+
+`GEMINI_API_KEY` は不要。`.env` に含めない。
+
+### 9.5 Cloud Run本番：サービスアカウント権限設定
+
+Cloud Runのサービスアカウントに `roles/aiplatform.user` を付与する。
+
+```powershell
+gcloud projects add-iam-policy-binding group-matching-app-6f7b8 `
+  --member="serviceAccount:<CLOUD_RUN_SA>@group-matching-app-6f7b8.iam.gserviceaccount.com" `
+  --role="roles/aiplatform.user"
+```
+
+Cloud Run上では、サービスアカウントの権限で自動的にVertex AIへ認証される。
+
+### 9.6 注意
+
+- Gemini APIキーをコードや `.env` に書かない。
+- フロントエンドからVertex AI / Gemini APIを直接呼ばない。
+- Express API側からのみ呼ぶ。
 
 ---
 
@@ -289,9 +319,11 @@ VITE_FIREBASE_APP_ID=
 FIREBASE_PROJECT_ID=
 GOOGLE_APPLICATION_CREDENTIALS=
 
-GEMINI_API_KEY=
-GEMINI_MODEL=
+GOOGLE_CLOUD_PROJECT=group-matching-app-6f7b8
+GOOGLE_CLOUD_LOCATION=asia-northeast1
 ```
+
+`GEMINI_API_KEY` は不要。Vertex AI / ADC認証を使用するため設定しない。
 
 ### 10.3 注意
 
@@ -305,39 +337,26 @@ GEMINI_MODEL=
 
 ### 11.1 Secret Managerとは
 
-Secret Managerは、Gemini APIキーなどの秘密情報をGoogle Cloud上で安全に保存するためのサービスである。
+Secret Managerは、外部APIキーなどの秘密情報をGoogle Cloud上で安全に保存するためのサービスである。
 
-今回の用途は主に以下。
+Vertex AI / Gemini呼び出しはADC/サービスアカウントで認証するため、**GeminiのAPIキーをSecret Managerに登録する必要はない**。
 
-- Gemini APIキーをコードに直書きしない。
-- `.env` を本番環境へ直接置かない。
-- Cloud Runが実行時に安全にAPIキーを読めるようにする。
+将来、外部APIキー（SMS送信サービスなど）が必要になった場合にSecret Managerを使用する。
 
-### 11.2 手順
+### 11.2 手順（外部APIキーが必要になった場合）
 
 1. Google Cloud Consoleで対象プロジェクトを開く。
 2. Secret Manager APIを有効化する。
 3. Secret Managerを開く。
 4. 「シークレットを作成」を押す。
-5. 名前を入力する。
-
-例：
-
-```txt
-gemini-api-key
-```
-
-6. シークレット値にGemini APIキーを入力する。
-7. 作成する。
+5. 名前と値を入力して作成する。
 
 ### 11.3 Cloud Runから読めるようにする
 
-Cloud Runのサービスアカウントに、該当Secretを読む権限を付ける。
-
-必要な権限例：
+Cloud Runのサービスアカウントに読み取り権限を付ける。
 
 ```txt
-Secret Manager Secret Accessor
+roles/secretmanager.secretAccessor
 ```
 
 ### 11.4 注意
@@ -370,42 +389,62 @@ Google Cloud Consoleで以下を有効化する。
 - Cloud Run API
 - Artifact Registry API
 - Cloud Build API
-- Secret Manager API
+- **Gemini Enterprise Agent Platform**（旧 Vertex AI API、`aiplatform.googleapis.com`）
+- Secret Manager API（外部APIキーが必要な場合のみ）
 - Firestore API
 
 ### 12.3 デプロイの大まかな流れ
 
-実際のコマンドは実装後のDockerfileとpackage.jsonに合わせる。
+Viteのビルドは `docker build` 時に行われる。Firebase設定値はバンドルに埋め込まれるため、`--build-arg` で渡す。
 
 ```powershell
+# ローカルでビルド確認
 npm run build
-docker build -t moju-ai .
+
+# Dockerイメージをビルド（VITE_* を --build-arg で渡す）
+docker build -t moju-ai . `
+  --build-arg VITE_FIREBASE_API_KEY=<値> `
+  --build-arg VITE_FIREBASE_AUTH_DOMAIN=<値> `
+  --build-arg VITE_FIREBASE_PROJECT_ID=<値> `
+  --build-arg VITE_FIREBASE_STORAGE_BUCKET=<値> `
+  --build-arg VITE_FIREBASE_MESSAGING_SENDER_ID=<値> `
+  --build-arg VITE_FIREBASE_APP_ID=<値>
 ```
 
-Google Cloud CLIを使う場合のイメージ：
+`gcloud run deploy --source .` を使う場合：
 
 ```powershell
 gcloud run deploy moju-ai `
   --source . `
   --region asia-northeast1 `
-  --allow-unauthenticated
+  --allow-unauthenticated `
+  --build-env-vars "VITE_FIREBASE_API_KEY=<値>,VITE_FIREBASE_AUTH_DOMAIN=<値>,VITE_FIREBASE_PROJECT_ID=<値>,VITE_FIREBASE_STORAGE_BUCKET=<値>,VITE_FIREBASE_MESSAGING_SENDER_ID=<値>,VITE_FIREBASE_APP_ID=<値>"
 ```
 
 ### 12.4 環境変数・Secret設定
 
-Cloud Runに以下を設定する。
+**ビルド時変数**（`--build-arg` で渡す、ランタイムには不要）：
+
+```env
+VITE_FIREBASE_API_KEY=
+VITE_FIREBASE_AUTH_DOMAIN=
+VITE_FIREBASE_PROJECT_ID=
+VITE_FIREBASE_STORAGE_BUCKET=
+VITE_FIREBASE_MESSAGING_SENDER_ID=
+VITE_FIREBASE_APP_ID=
+```
+
+**ランタイム変数**（Cloud Run サービスの「変数とシークレット」に設定）：
 
 ```env
 NODE_ENV=production
-FIREBASE_PROJECT_ID=
-GEMINI_MODEL=
+GOOGLE_CLOUD_PROJECT=
+GOOGLE_CLOUD_LOCATION=asia-northeast1
 ```
 
-Gemini APIキーはSecret Managerから参照する。
+Vertex AI呼び出しはサービスアカウントのADCで自動認証されるため、APIキーの設定は不要。
 
-設定方法は、Cloud Runの画面からSecretを環境変数としてマウントするか、実装側でSecret Manager APIから読み込む。
-
-MVPでは、Cloud Runの環境変数にSecretを紐づける方法が分かりやすい。
+Cloud RunのサービスアカウントにVertex AIの利用権限が付いていれば動作する（セクション9.5参照）。
 
 ### 12.5 デプロイ後の確認
 
@@ -414,7 +453,7 @@ MVPでは、Cloud Runの環境変数にSecretを紐づける方法が分かり�
 - `/api/health` が返る。
 - Googleログインできる。
 - Firestoreへ保存できる。
-- Gemini API呼び出しができる。
+- Gemini Enterprise Agent Platform経由でGemini呼び出しができる。
 
 ---
 
@@ -483,14 +522,15 @@ gh issue comment 12 --body-file .\tmp\issue-comment.md
 - コレクション名が設計書と一致しているか。
 - Firestoreルールで拒否されていないか。
 
-### 14.4 Gemini APIが失敗する
+### 14.4 Vertex AI / Gemini呼び出しが失敗する
 
 確認すること：
 
-- `GEMINI_API_KEY` が設定されているか。
-- Secret Managerの値がCloud Runから読めるか。
-- Gemini APIが有効化されているか。
-- モデル名が利用可能か。
+- ローカル：`gcloud auth application-default login` を実行済みか。
+- ローカル：`GOOGLE_CLOUD_PROJECT` が `.env` に設定されているか。
+- Google CloudでGemini Enterprise Agent Platform（旧 Vertex AI API）が有効化されているか。
+- Cloud Run本番：サービスアカウントに `roles/aiplatform.user` が付いているか。
+- `GOOGLE_CLOUD_LOCATION` が正しいリージョンになっているか（例: `asia-northeast1`）。
 - AI出力がJSON形式になっているか。
 
 ### 14.5 Cloud RunでReact RouterのURL直アクセスが404になる
@@ -511,14 +551,15 @@ Claude Codeから「この設定をしてください」と言われた場合、
 完了した操作:
 - Firebase AuthでGoogleログインを有効化した
 - Firestoreを作成した
-- Gemini APIキーを.envに設定した
+- Gemini Enterprise Agent Platform（旧 Vertex AI API）を有効化した
+- gcloud auth application-default login を実行した
 
 共有できる情報:
 - Firebase projectId: xxxxx
 - Cloud Run region: asia-northeast1
+- Google Cloud projectId: xxxxx
 
 共有しない情報:
-- Gemini APIキー
 - サービスアカウントキーJSONの中身
 - Secret ManagerのSecret値
 ```
@@ -551,7 +592,7 @@ APIキーを含むメモ
 - [ ] Googleログインできる。
 - [ ] APIでIDトークン検証できる。
 - [ ] Firestoreへ保存できる。
-- [ ] Gemini APIを呼べる。
+- [ ] `gcloud auth application-default login` 済みでVertex AI経由のGemini呼び出しができる。
 
 本番：
 
@@ -559,5 +600,4 @@ APIキーを含むメモ
 - [ ] `/api/health` が返る。
 - [ ] Googleログインできる。
 - [ ] Firestoreへ保存できる。
-- [ ] Secret Manager経由でGemini APIキーを読める。
-- [ ] Gemini APIを呼べる。
+- [ ] サービスアカウント権限でVertex AI / Gemini呼び出しができる。

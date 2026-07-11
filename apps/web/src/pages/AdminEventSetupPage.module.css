@@ -1,0 +1,810 @@
+.page {
+  min-height: 100vh;
+  background-color: #FBFAFD;
+  background-image:
+    radial-gradient(circle at top right, rgba(236, 235, 255, 0.6), transparent 45%),
+    radial-gradient(circle at bottom left, rgba(244, 226, 200, 0.35), transparent 40%);
+  background-attachment: fixed;
+}
+
+.main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 32px;
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  font-size: 13px;
+}
+
+.breadcrumbLink {
+  color: #7C83FD;
+  text-decoration: none;
+}
+
+.breadcrumbLink:hover {
+  text-decoration: underline;
+}
+
+.breadcrumbSep {
+  color: #98A1B2;
+}
+
+.breadcrumbCurrent {
+  color: #6B7285;
+}
+
+.pageHeader {
+  position: relative;
+  margin-bottom: 32px;
+  padding-right: 90px;
+}
+
+.pageHeaderCharacter {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 76px;
+  height: auto;
+  pointer-events: none;
+}
+
+.pageKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #5961D8;
+  background: #ECEBFF;
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.kickerIcon {
+  width: 14px;
+  height: 14px;
+}
+
+.pageTitle {
+  font-size: 24px;
+  font-weight: 700;
+  color: #283142;
+  margin: 0 0 8px;
+}
+
+.pageDesc {
+  font-size: 14px;
+  color: #6B7285;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* ステップバー */
+.stepBar {
+  display: flex;
+  align-items: center;
+  margin-bottom: 32px;
+  gap: 0;
+}
+
+.stepItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.stepLine {
+  flex: 1;
+  height: 2px;
+  background: #E8E6F0;
+  margin: 0 12px;
+}
+
+.stepNum {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #E8E6F0;
+  color: #98A1B2;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stepLabel {
+  font-size: 13px;
+  color: #98A1B2;
+  white-space: nowrap;
+}
+
+.stepActive .stepNum {
+  background: #7C83FD;
+  color: #FFFFFF;
+}
+
+.stepActive .stepLabel {
+  color: #5961D8;
+  font-weight: 600;
+}
+
+.stepDone .stepNum {
+  background: #ECEBFF;
+  color: #5961D8;
+}
+
+.stepDone .stepLabel {
+  color: #6B7285;
+}
+
+/* カード */
+.card {
+  background: #FFFFFF;
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 2px 8px rgba(108, 99, 183, 0.08);
+  margin-bottom: 24px;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.cardHeaderIcon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.cardHeaderRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cardDeco {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.cardTitle {
+  font-size: 18px;
+  font-weight: 700;
+  color: #283142;
+  margin: 0;
+}
+
+.cardDesc {
+  font-size: 14px;
+  color: #6B7285;
+  margin: 0 0 24px;
+  line-height: 1.6;
+}
+
+.badge {
+  background: #ECEBFF;
+  color: #5961D8;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+/* イベント情報ボックス */
+.infoBox {
+  background: #F4F2F8;
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 24px;
+  display: grid;
+  gap: 4px;
+}
+
+.infoLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: #98A1B2;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 8px 0 2px;
+}
+
+.infoLabel:first-child {
+  margin-top: 0;
+}
+
+.infoValue {
+  font-size: 14px;
+  color: #283142;
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* フォーム */
+.formGroup {
+  margin-bottom: 20px;
+}
+
+.formGroup:last-child {
+  margin-bottom: 0;
+}
+
+.label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #283142;
+  margin-bottom: 6px;
+}
+
+.required {
+  font-size: 11px;
+  font-weight: 600;
+  color: #E46A6A;
+  margin-left: 4px;
+}
+
+.hint {
+  font-size: 12px;
+  color: #98A1B2;
+  margin: 0 0 8px;
+}
+
+.textarea {
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 14px;
+  color: #283142;
+  background: #FFFFFF;
+  border: 1px solid #E8E6F0;
+  border-radius: 8px;
+  resize: vertical;
+  font-family: inherit;
+  line-height: 1.6;
+  box-sizing: border-box;
+  transition: border-color 0.15s;
+}
+
+.textarea:focus {
+  outline: none;
+  border-color: #7C83FD;
+  box-shadow: 0 0 0 3px rgba(124, 131, 253, 0.12);
+}
+
+.input {
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 14px;
+  color: #283142;
+  background: #FFFFFF;
+  border: 1px solid #E8E6F0;
+  border-radius: 8px;
+  font-family: inherit;
+  box-sizing: border-box;
+  transition: border-color 0.15s;
+}
+
+.input:focus {
+  outline: none;
+  border-color: #7C83FD;
+  box-shadow: 0 0 0 3px rgba(124, 131, 253, 0.12);
+}
+
+.select {
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 14px;
+  color: #283142;
+  background: #FFFFFF;
+  border: 1px solid #E8E6F0;
+  border-radius: 8px;
+  font-family: inherit;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.checkboxLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #283142;
+  cursor: pointer;
+  margin-top: 6px;
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 28px;
+}
+
+/* ボタン */
+.primaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 24px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #FFFFFF;
+  background: #7C83FD;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s;
+  white-space: nowrap;
+}
+
+.primaryButton:hover:not(:disabled) {
+  background: #5961D8;
+}
+
+.primaryButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.secondaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 24px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #5961D8;
+  background: #FFFFFF;
+  border: 1px solid #D9D5F2;
+  border-radius: 12px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s;
+  white-space: nowrap;
+}
+
+.secondaryButton:hover {
+  background: #F4F2F8;
+}
+
+.proposalActions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+/* エラー・AI待機 */
+.actionError {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  color: #E46A6A;
+  background: #FFF5F5;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-top: 16px;
+}
+
+.errorIcon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.errorCardDeco {
+  width: 76px;
+  height: 88px;
+  object-fit: contain;
+  margin: 0 auto 12px;
+  display: block;
+}
+
+.aiWaitNote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #6B7285;
+  margin: 10px 0 0;
+  line-height: 1.6;
+}
+
+.waitIcon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.spinIcon {
+  animation: spin 2.2s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.retryHint {
+  font-size: 13px;
+  color: #6B7285;
+  margin: 4px 0 0;
+}
+
+/* AI提案の導入ブロック */
+.proposalIntro {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: linear-gradient(135deg, #ECEBFF 0%, #FBFAFD 100%);
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin-bottom: 20px;
+}
+
+.proposalIntroDeco {
+  width: 64px;
+  height: 76px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.proposalIntroTitle {
+  font-size: 16px;
+  font-weight: 700;
+  color: #283142;
+  margin: 0 0 4px;
+}
+
+.proposalIntroDesc {
+  font-size: 13px;
+  color: #6B7285;
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* AI提案カード */
+.notesCard {
+  background: #F4E2C8;
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+}
+
+.notesTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #7A5B2E;
+  margin: 0 0 10px;
+}
+
+.notesIcon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.notesList {
+  margin: 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.notesItem {
+  font-size: 13px;
+  color: #7A5B2E;
+  line-height: 1.6;
+  margin-bottom: 4px;
+}
+
+/* 質問一覧 */
+.questionList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.questionItem {
+  background: #FBFAFD;
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.questionMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.questionOrder {
+  font-size: 12px;
+  font-weight: 700;
+  color: #7C83FD;
+  background: #ECEBFF;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.questionTypeBadge {
+  font-size: 11px;
+  font-weight: 500;
+  color: #6B7285;
+  background: #E8E6F0;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.requiredBadge {
+  font-size: 11px;
+  font-weight: 500;
+  color: #E46A6A;
+  background: #FFF0F0;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.questionText {
+  font-size: 14px;
+  color: #283142;
+  line-height: 1.6;
+  margin: 0 0 8px;
+}
+
+.optionsList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.optionTag {
+  font-size: 12px;
+  color: #6B7285;
+  background: #FFFFFF;
+  border: 1px solid #E8E6F0;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+/* 基準一覧 */
+.criteriaList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.criteriaItem {
+  background: #FBFAFD;
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.criteriaHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.criteriaOrder {
+  font-size: 11px;
+  color: #98A1B2;
+  flex-shrink: 0;
+}
+
+.criteriaLabel {
+  font-size: 15px;
+  font-weight: 600;
+  color: #283142;
+  flex: 1;
+}
+
+.criteriaWeight {
+  font-size: 12px;
+  color: #6B7285;
+  background: #F4F2F8;
+  padding: 2px 8px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.criteriaDesc {
+  font-size: 13px;
+  color: #6B7285;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* 編集モード */
+.editSection {
+  margin-bottom: 32px;
+}
+
+.editSectionTitle {
+  font-size: 15px;
+  font-weight: 700;
+  color: #283142;
+  margin: 0 0 16px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #ECEBFF;
+}
+
+.editItem {
+  background: #FBFAFD;
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.editItemHeader {
+  margin-bottom: 12px;
+}
+
+.editItemNum {
+  font-size: 12px;
+  font-weight: 700;
+  color: #7C83FD;
+  background: #ECEBFF;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.editRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* 承認完了 */
+.doneCard {
+  background: #FFFFFF;
+  border-radius: 20px;
+  padding: 48px 32px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(108, 99, 183, 0.08);
+}
+
+.doneDeco {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  margin: 0 auto 20px;
+  display: block;
+}
+
+.doneTitle {
+  font-size: 22px;
+  font-weight: 700;
+  color: #283142;
+  margin: 0 0 12px;
+}
+
+.doneDesc {
+  font-size: 14px;
+  color: #6B7285;
+  line-height: 1.7;
+  margin: 0 0 32px;
+}
+
+.doneSummary {
+  display: flex;
+  justify-content: center;
+  gap: 40px;
+  margin-bottom: 32px;
+}
+
+.doneSummaryItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.doneSummaryNum {
+  font-size: 36px;
+  font-weight: 700;
+  color: #7C83FD;
+}
+
+.doneSummaryLabel {
+  font-size: 13px;
+  color: #6B7285;
+}
+
+.doneActions {
+  display: flex;
+  justify-content: center;
+}
+
+/* エラー・ローディング */
+.errorCard {
+  background: #FFFFFF;
+  border-radius: 16px;
+  padding: 32px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(108, 99, 183, 0.08);
+}
+
+.errorMessage {
+  color: #E46A6A;
+  font-size: 14px;
+  margin: 0 0 16px;
+}
+
+.loadingPage {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #FBFAFD;
+}
+
+.loadingText {
+  font-size: 16px;
+  color: #6B7285;
+}
+
+@media (max-width: 640px) {
+  .main {
+    padding: 24px 16px;
+  }
+
+  .stepLabel {
+    display: none;
+  }
+
+  .cardDeco,
+  .pageHeaderCharacter {
+    display: none;
+  }
+
+  .pageHeader {
+    padding-right: 0;
+  }
+
+  .proposalActions {
+    flex-direction: column;
+  }
+
+  .primaryButton,
+  .secondaryButton {
+    width: 100%;
+  }
+
+  .editRow {
+    grid-template-columns: 1fr;
+  }
+
+  .doneSummary {
+    gap: 24px;
+  }
+}

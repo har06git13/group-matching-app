@@ -5,6 +5,8 @@ import { signOut } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
+import LoadingPage from "../components/LoadingPage";
+import Header from "../components/Header";
 import styles from "./NewOrganizationPage.module.css";
 
 export default function NewOrganizationPage() {
@@ -47,25 +49,14 @@ export default function NewOrganizationPage() {
   };
 
   if (authState.status === "loading") {
-    return (
-      <div className={styles.loadingPage}>
-        <p className={styles.loadingText}>読み込み中...</p>
-      </div>
-    );
+    return <LoadingPage />;
   }
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <Link to="/home" className={styles.logo}>
-          もうじゅうがりAIこうよ
-        </Link>
-        <button className={styles.logoutButton} onClick={handleLogout}>
-          ログアウト
-        </button>
-      </header>
+    <div className={`${styles.page} bg-texture-admin`}>
+      <Header homeHref="/home" onLogout={handleLogout} badge="管理者" />
 
-      <main className={styles.main}>
+      <main className={`${styles.main} fade-in-up`}>
         <div className={styles.breadcrumb}>
           <Link to="/home" className={styles.breadcrumbLink}>
             ホーム
@@ -75,6 +66,11 @@ export default function NewOrganizationPage() {
         </div>
 
         <div className={styles.card}>
+          <img
+            src="/assets/decorations/deco_map_pin.png"
+            alt=""
+            className={styles.cardDeco}
+          />
           <h1 className={styles.pageTitle}>団体を登録する</h1>
           <p className={styles.pageDescription}>
             団体を登録すると、イベントの作成・管理ができるようになります。
@@ -104,6 +100,7 @@ export default function NewOrganizationPage() {
 
             {submitError && (
               <div className={styles.errorAlert}>
+                <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorAlertIcon} />
                 <p>{submitError}</p>
               </div>
             )}

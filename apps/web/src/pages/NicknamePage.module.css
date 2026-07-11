@@ -1,22 +1,10 @@
 .page {
   min-height: 100vh;
   background-color: #FBFAFD;
-}
-
-.header {
-  padding: 16px 32px;
-  background: #FFFFFF;
-  border-bottom: 1px solid #E8E6F0;
-}
-
-.backLink {
-  font-size: 14px;
-  color: #5961D8;
-  text-decoration: none;
-}
-
-.backLink:hover {
-  text-decoration: underline;
+  background-image:
+    radial-gradient(circle at top right, rgba(236, 235, 255, 0.6), transparent 45%),
+    radial-gradient(circle at bottom left, rgba(244, 226, 200, 0.35), transparent 40%);
+  background-attachment: fixed;
 }
 
 .main {
@@ -26,10 +14,21 @@
 }
 
 .card {
+  position: relative;
   background: #FFFFFF;
   border-radius: 20px;
   padding: 32px;
   box-shadow: 0px 6px 18px rgba(26, 32, 44, 0.08), 0px 2px 6px rgba(26, 32, 44, 0.04);
+}
+
+.cardDeco {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  width: 44px;
+  height: auto;
+  opacity: 0.9;
+  pointer-events: none;
 }
 
 .title {
@@ -170,15 +169,15 @@
 }
 
 @media (max-width: 600px) {
-  .header {
-    padding: 14px 16px;
-  }
-
   .main {
     padding: 24px 16px;
   }
 
   .card {
     padding: 20px 16px;
+  }
+
+  .cardDeco {
+    display: none;
   }
 }

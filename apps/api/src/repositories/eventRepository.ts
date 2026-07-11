@@ -7,10 +7,12 @@ import { firestore } from "../lib/firebaseAdmin.js";
 import type { Event, EventStatus } from "@mouju/shared";
 import { DEFAULT_TARGET_GROUP_SIZE, DEFAULT_MIN_GROUP_SIZE, DEFAULT_MAX_GROUP_SIZE, MAX_GENERATION_COUNT } from "@mouju/shared";
 
-type EventDoc = Omit<Event, "createdAt" | "updatedAt" | "publishedAt"> & {
+type EventDoc = Omit<Event, "createdAt" | "updatedAt" | "publishedAt" | "deletedAt"> & {
   createdAt: Timestamp;
   updatedAt: Timestamp;
   publishedAt?: Timestamp;
+  deletedAt?: Timestamp;
+  deletedBy?: string;
 };
 
 function toEvent(doc: EventDoc): Event {
@@ -19,6 +21,7 @@ function toEvent(doc: EventDoc): Event {
     createdAt: doc.createdAt.toDate().toISOString(),
     updatedAt: doc.updatedAt.toDate().toISOString(),
     publishedAt: doc.publishedAt?.toDate().toISOString(),
+    deletedAt: doc.deletedAt?.toDate().toISOString(),
   };
 }
 
@@ -74,7 +77,9 @@ export async function createEvent(params: {
 export async function findEventById(eventId: string): Promise<Event | null> {
   const snap = await firestore.collection("events").doc(eventId).get();
   if (!snap.exists) return null;
-  return toEvent(snap.data() as EventDoc);
+  const event = toEvent(snap.data() as EventDoc);
+  if (event.deletedAt) return null; // 削除済みイベントは存在しないとして扱う
+  return event;
 }
 
 export async function findEventsByOrganizationId(organizationId: string): Promise<Event[]> {
@@ -83,7 +88,9 @@ export async function findEventsByOrganizationId(organizationId: string): Promis
     .where("organizationId", "==", organizationId)
     .get();
 
-  const events = snaps.docs.map((d) => toEvent(d.data() as EventDoc));
+  const events = snaps.docs
+    .map((d) => toEvent(d.data() as EventDoc))
+    .filter((e) => !e.deletedAt); // 削除済みイベントを除外
   return events.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 }
 
@@ -118,4 +125,85 @@ export async function updateEventAssignedAdmin(
   });
   const snap = await ref.get();
   return toEvent(snap.data() as EventDoc);
+}
+
+export async function updateEventStatus(eventId: string, status: EventStatus): Promise<Event> {
+  const ref = firestore.collection("events").doc(eventId);
+  await ref.update({
+    status,
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  const snap = await ref.get();
+  return toEvent(snap.data() as EventDoc);
+}
+
+export async function incrementGenerationCount(eventId: string): Promise<Event> {
+  const ref = firestore.collection("events").doc(eventId);
+  await ref.update({
+    currentGenerationCount: FieldValue.increment(1),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+  const snap = await ref.get();
+  return toEvent(snap.data() as EventDoc);
+}
+
+export async function findEventsByAssignedAdminUidInOrg(
+  organizationId: string,
+  uid: string,
+): Promise<Event[]> {
+  const snaps = await firestore
+    .collection("events")
+    .where("organizationId", "==", organizationId)
+    .where("assignedAdminUid", "==", uid)
+    .get();
+  return snaps.docs
+    .map((d) => toEvent(d.data() as EventDoc))
+    .filter((e) => !e.deletedAt); // 削除済みイベントを除外
+}
+
+// イベントをソフトデリートする（イベントドキュメントのみ）
+export async function softDeleteEvent(eventId: string, uid: string): Promise<void> {
+  const now = FieldValue.serverTimestamp();
+  await firestore.collection("events").doc(eventId).update({
+    deletedAt: now,
+    deletedBy: uid,
+    updatedAt: now,
+  });
+}
+
+// イベントをカスケードソフトデリートする（イベント・参加者・サブコレクション）
+export async function softDeleteEventCascade(eventId: string, uid: string): Promise<void> {
+  const now = FieldValue.serverTimestamp();
+  const allRefs: FirebaseFirestore.DocumentReference[] = [];
+
+  // 1. イベントドキュメント
+  allRefs.push(firestore.collection("events").doc(eventId));
+
+  // 2. サブコレクション全件
+  const [participants, questions, criteria, answers, analyzed, results] = await Promise.all([
+    firestore.collection("eventParticipants").where("eventId", "==", eventId).get(),
+    firestore.collection("eventQuestions").where("eventId", "==", eventId).get(),
+    firestore.collection("groupingCriteria").where("eventId", "==", eventId).get(),
+    firestore.collection("participantAnswers").where("eventId", "==", eventId).get(),
+    firestore.collection("analyzedAnswers").where("eventId", "==", eventId).get(),
+    firestore.collection("groupResults").where("eventId", "==", eventId).get(),
+  ]);
+
+  participants.docs.forEach((d) => allRefs.push(d.ref));
+  questions.docs.forEach((d) => allRefs.push(d.ref));
+  criteria.docs.forEach((d) => allRefs.push(d.ref));
+  answers.docs.forEach((d) => allRefs.push(d.ref));
+  analyzed.docs.forEach((d) => allRefs.push(d.ref));
+  results.docs.forEach((d) => allRefs.push(d.ref));
+
+  // Firestoreの500件制限を考慮して450件ずつバッチ処理
+  const CHUNK_SIZE = 450;
+  for (let i = 0; i < allRefs.length; i += CHUNK_SIZE) {
+    const chunk = allRefs.slice(i, i + CHUNK_SIZE);
+    const b = firestore.batch();
+    for (const ref of chunk) {
+      b.update(ref, { deletedAt: now, deletedBy: uid });
+    }
+    await b.commit();
+  }
 }

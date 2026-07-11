@@ -6,6 +6,9 @@ import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import type { User, EventWithMyParticipant } from "@mouju/shared";
+import LoadingPage from "../components/LoadingPage";
+import Header from "../components/Header";
+import headerStyles from "../components/Header.module.css";
 import styles from "./HomePage.module.css";
 
 const MY_EVENT_STATUS_LABELS: Record<string, string> = {
@@ -95,11 +98,7 @@ export default function HomePage() {
   };
 
   if (authState.status === "loading") {
-    return (
-      <div className={styles.loadingPage}>
-        <p className={styles.loadingText}>読み込み中...</p>
-      </div>
-    );
+    return <LoadingPage />;
   }
 
   if (authState.status === "unauthenticated") {
@@ -114,21 +113,25 @@ export default function HomePage() {
   const withdrawnEvents = myEvents.filter((ev) => ev.myStatus === "withdrawn");
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <span className={styles.logo}>もうじゅうがりAIこうよ</span>
-        <div className={styles.headerRight}>
-          <span className={styles.userName}>{displayName}</span>
-          <button className={styles.logoutButton} onClick={handleLogout}>
-            ログアウト
-          </button>
-        </div>
-      </header>
+    <div className={`${styles.page} bg-texture-participant`}>
+      <Header
+        homeHref="/home"
+        onLogout={handleLogout}
+        rightSlot={<span className={headerStyles.userName}>{displayName}</span>}
+      />
 
-      <main className={styles.main}>
+      <main className={`${styles.main} fade-in-up`}>
         <section className={styles.joinSection}>
           <div className={styles.card}>
-            <h2 className={styles.cardTitle}>イベントに参加する</h2>
+            <img
+              src="/assets/decorations/deco_paperplane.png"
+              alt=""
+              className={styles.cardDeco}
+            />
+            <div className={styles.cardTitleRow}>
+              <img src="/assets/icons/icon_event_add.svg" alt="" className={styles.cardTitleIcon} />
+              <h2 className={styles.cardTitle}>イベントに参加する</h2>
+            </div>
             <p className={styles.cardDescription}>
               担当者から受け取ったイベントIDを入力してください。
             </p>
@@ -153,7 +156,7 @@ export default function HomePage() {
                 {eventIdError && <p className={styles.inputError}>{eventIdError}</p>}
                 {joinSuccess && <p className={styles.joinSuccessText}>{joinSuccess}</p>}
               </div>
-              <button type="submit" className={styles.primaryButton} disabled={isJoining}>
+              <button type="submit" className={`${styles.primaryButton} hover-lift`} disabled={isJoining}>
                 {isJoining ? "参加中..." : "参加する"}
               </button>
             </form>
@@ -164,28 +167,49 @@ export default function HomePage() {
           <section className={styles.myEventsSection}>
             <h2 className={styles.sectionTitle}>参加中のイベント</h2>
             <div className={styles.myEventList}>
-              {activeEvents.map((ev) => (
-                <div key={ev.eventId} className={styles.myEventCard}>
-                  <div className={styles.myEventCardMain}>
-                    <div className={styles.myEventInfo}>
-                      <span className={styles.myEventTitle}>{ev.title}</span>
-                      <span
-                        className={`${styles.myEventBadge} ${styles[`myStatus_${ev.myStatus}`] ?? ""}`}
+              {activeEvents.map((ev) => {
+                const canAnswer =
+                  ev.myStatus !== "withdrawn" &&
+                  ["collecting_answers", "ready_to_generate", "group_generated", "confirmed", "published"].includes(ev.status);
+                return (
+                  <div key={ev.eventId} className={styles.myEventCard}>
+                    <div className={styles.myEventCardMain}>
+                      <div className={styles.myEventInfo}>
+                        <span className={styles.myEventTitle}>{ev.title}</span>
+                        <span
+                          className={`${styles.myEventBadge} ${styles[`myStatus_${ev.myStatus}`] ?? ""}`}
+                        >
+                          {MY_EVENT_STATUS_LABELS[ev.myStatus] ?? ev.myStatus}
+                        </span>
+                      </div>
+                      <button
+                        className={styles.withdrawButton}
+                        onClick={() => handleWithdraw(ev.eventId)}
+                        disabled={actioningEventId === ev.eventId}
                       >
-                        {MY_EVENT_STATUS_LABELS[ev.myStatus] ?? ev.myStatus}
-                      </span>
+                        {actioningEventId === ev.eventId ? "..." : "参加取り消し"}
+                      </button>
                     </div>
-                    <button
-                      className={styles.withdrawButton}
-                      onClick={() => handleWithdraw(ev.eventId)}
-                      disabled={actioningEventId === ev.eventId}
-                    >
-                      {actioningEventId === ev.eventId ? "..." : "参加取り消し"}
-                    </button>
+                    <p className={styles.myEventId}>{ev.eventId}</p>
+                    {canAnswer && (
+                      <Link
+                        to={`/participant/events/${ev.eventId}/questions`}
+                        className={styles.answerButton}
+                      >
+                        {ev.myStatus === "answered" ? "回答を確認・変更する" : "質問に回答する"}
+                      </Link>
+                    )}
+                    {ev.status === "published" && (
+                      <Link
+                        to={`/participant/events/${ev.eventId}/result`}
+                        className={styles.resultButton}
+                      >
+                        グループ結果を確認する
+                      </Link>
+                    )}
                   </div>
-                  <p className={styles.myEventId}>{ev.eventId}</p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
         )}

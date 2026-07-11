@@ -1,36 +1,10 @@
 .page {
   min-height: 100vh;
   background-color: #FBFAFD;
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 32px;
-  background: #FFFFFF;
-  border-bottom: 1px solid #E8E6F0;
-}
-
-.logo {
-  font-size: 16px;
-  font-weight: 700;
-  color: #5961D8;
-  text-decoration: none;
-}
-
-.logoutButton {
-  font-size: 14px;
-  color: #6B7285;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 8px;
-}
-
-.logoutButton:hover {
-  background-color: #F4F2F8;
+  background-image:
+    radial-gradient(circle at top right, rgba(236, 235, 255, 0.6), transparent 45%),
+    radial-gradient(circle at bottom left, rgba(244, 226, 200, 0.35), transparent 40%);
+  background-attachment: fixed;
 }
 
 .main {
@@ -66,7 +40,19 @@
 }
 
 .pageHeader {
+  position: relative;
   margin-bottom: 32px;
+  padding-right: 64px;
+}
+
+.pageHeaderDeco {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 48px;
+  height: auto;
+  opacity: 0.9;
+  pointer-events: none;
 }
 
 .pageTitle {
@@ -82,12 +68,116 @@
   margin: 0;
 }
 
+.addAdminCard {
+  background: #FFFFFF;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 32px;
+  box-shadow: 0px 6px 18px rgba(26, 32, 44, 0.08), 0px 2px 6px rgba(26, 32, 44, 0.04);
+  border: 1px solid #ECEBFF;
+}
+
+.addAdminTitle {
+  font-size: 16px;
+  font-weight: 600;
+  color: #283142;
+  margin: 0 0 8px;
+}
+
+.addAdminDescription {
+  font-size: 13px;
+  color: #6B7285;
+  margin: 0 0 16px;
+  line-height: 1.6;
+}
+
+.addAdminForm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.addAdminInputGroup {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.addAdminInput {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1px solid #E8E6F0;
+  border-radius: 12px;
+  font-size: 14px;
+  color: #283142;
+  background: #FBFAFD;
+  outline: none;
+  transition: border-color 0.2s;
+  min-height: 44px;
+}
+
+.addAdminInput:focus {
+  border-color: #7C83FD;
+  box-shadow: 0 0 0 3px rgba(124, 131, 253, 0.12);
+  background: #FFFFFF;
+}
+
+.addAdminInput:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.addAdminButton {
+  padding: 10px 20px;
+  background-color: #7C83FD;
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 500;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  white-space: nowrap;
+  min-height: 44px;
+}
+
+.addAdminButton:hover:not(:disabled) {
+  background-color: #5961D8;
+}
+
+.addAdminButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.addAdminError {
+  font-size: 13px;
+  color: #E46A6A;
+  margin: 0;
+}
+
+.addAdminSuccess {
+  font-size: 13px;
+  color: #5961D8;
+  margin: 0;
+}
+
 .errorAlert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   padding: 12px 16px;
   background-color: #FFF0F0;
   border-radius: 12px;
   border: 1px solid #F5C2C2;
   margin-bottom: 24px;
+}
+
+.errorAlertIcon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .errorAlert p {
@@ -164,6 +254,35 @@
   flex-shrink: 0;
 }
 
+.memberActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.deleteMemberButton {
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #E46A6A;
+  background: #FEF2F2;
+  border: 1px solid #E46A6A;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+  white-space: nowrap;
+  min-height: 38px;
+}
+
+.deleteMemberButton:hover:not(:disabled) {
+  background: #FCDEDE;
+}
+
+.deleteMemberButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .roleBadge {
   padding: 6px 14px;
   border-radius: 999px;
@@ -206,6 +325,14 @@
   padding: 40px;
   text-align: center;
   box-shadow: 0px 6px 18px rgba(26, 32, 44, 0.08), 0px 2px 6px rgba(26, 32, 44, 0.04);
+}
+
+.emptyCardDeco {
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
+  margin: 0 auto 16px;
+  display: block;
 }
 
 .emptyText {
@@ -251,6 +378,12 @@
   gap: 20px;
 }
 
+.errorCardDeco {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
 .errorMessage {
   font-size: 16px;
   color: #E46A6A;
@@ -270,13 +403,152 @@
   color: #6B7285;
 }
 
-@media (max-width: 600px) {
-  .header {
-    padding: 14px 16px;
-  }
+/* 降格確認モーダル */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(40, 49, 66, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 16px;
+}
 
+.modalCard {
+  background: #FFFFFF;
+  border-radius: 20px;
+  padding: 32px;
+  width: 100%;
+  max-width: 480px;
+  box-shadow: 0 8px 32px rgba(40, 49, 66, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.modalTitle {
+  font-size: 18px;
+  font-weight: 700;
+  color: #283142;
+  margin: 0;
+}
+
+.modalDesc {
+  font-size: 14px;
+  color: #6B7285;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.modalDesc strong {
+  color: #283142;
+  font-weight: 600;
+}
+
+.successorField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.successorLabel {
+  font-size: 13px;
+  font-weight: 500;
+  color: #283142;
+}
+
+.successorSelect {
+  padding: 10px 12px;
+  border: 1px solid #E8E6F0;
+  border-radius: 12px;
+  background: #FBFAFD;
+  color: #283142;
+  font-size: 14px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.successorSelect:focus {
+  border-color: #7C83FD;
+  box-shadow: 0 0 0 3px rgba(124, 131, 253, 0.12);
+}
+
+.successorSelect:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.downgradeError {
+  font-size: 13px;
+  color: #E46A6A;
+  background: #FEF2F2;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 0;
+}
+
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.modalCancelButton {
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #6B7285;
+  background: #F4F2F8;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.modalCancelButton:hover:not(:disabled) {
+  background: #E8E6F0;
+}
+
+.modalCancelButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.modalConfirmButton {
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #FFFFFF;
+  background: #E46A6A;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.modalConfirmButton:hover:not(:disabled) {
+  background: #CC5555;
+}
+
+.modalConfirmButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
   .main {
     padding: 24px 16px;
+  }
+
+  .pageHeaderDeco {
+    display: none;
+  }
+
+  .pageHeader {
+    padding-right: 0;
   }
 
   .memberCard {
@@ -289,7 +561,25 @@
     width: 100%;
   }
 
+  .memberActions {
+    flex-wrap: wrap;
+  }
+
   .roleSelect {
+    flex: 1;
+    min-width: 120px;
+  }
+
+  .deleteMemberButton {
+    flex-shrink: 0;
+  }
+
+  .addAdminInputGroup {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .addAdminButton {
     width: 100%;
   }
 }

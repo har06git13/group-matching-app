@@ -6,6 +6,8 @@ import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import type { Organization } from "@mouju/shared";
+import LoadingPage from "../components/LoadingPage";
+import Header from "../components/Header";
 import styles from "./AdminTopPage.module.css";
 
 export default function AdminTopPage() {
@@ -13,7 +15,6 @@ export default function AdminTopPage() {
   const navigate = useNavigate();
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [hasAdminRole, setHasAdminRole] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -22,7 +23,6 @@ export default function AdminTopPage() {
       .getAdminOrganizations()
       .then((orgs) => {
         setOrganizations(orgs);
-        setHasAdminRole(orgs.length > 0);
       })
       .catch(() => setError("団体一覧の取得に失敗しました"))
       .finally(() => setIsLoading(false));
@@ -34,64 +34,21 @@ export default function AdminTopPage() {
   };
 
   if (authState.status === "loading" || isLoading) {
-    return (
-      <div className={styles.loadingPage}>
-        <p className={styles.loadingText}>読み込み中...</p>
-      </div>
-    );
-  }
-
-  if (!error && !hasAdminRole) {
-    return (
-      <div className={styles.page}>
-        <header className={styles.header}>
-          <Link to="/home" className={styles.logo}>
-            もうじゅうがりAIこうよ
-          </Link>
-          <div className={styles.headerRight}>
-            <button className={styles.logoutButton} onClick={handleLogout}>
-              ログアウト
-            </button>
-          </div>
-        </header>
-        <main className={styles.main}>
-          <div className={styles.restrictedCard}>
-            <p className={styles.restrictedTitle}>管理者向けのページです</p>
-            <p className={styles.restrictedDescription}>
-              この画面を利用するには、owner または admin のロールが必要です。
-              団体を新規登録するか、既存団体のオーナーから権限を付与してもらってください。
-            </p>
-            <div className={styles.restrictedActions}>
-              <Link to="/organizations/new" className={styles.primaryButton}>
-                団体を登録する
-              </Link>
-              <Link to="/home" className={styles.ghostButton}>
-                ホームへ戻る
-              </Link>
-            </div>
-          </div>
-        </main>
-      </div>
-    );
+    return <LoadingPage />;
   }
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <Link to="/home" className={styles.logo}>
-          もうじゅうがりAIこうよ
-        </Link>
-        <div className={styles.headerRight}>
-          <button className={styles.logoutButton} onClick={handleLogout}>
-            ログアウト
-          </button>
-        </div>
-      </header>
+    <div className={`${styles.page} bg-texture-admin`}>
+      <Header homeHref="/home" onLogout={handleLogout} badge="管理者" />
 
-      <main className={styles.main}>
+      <main className={`${styles.main} fade-in-up`}>
         <div className={styles.pageHeader}>
           <div>
-            <h1 className={styles.pageTitle}>管理者画面</h1>
+            <div className={styles.pageTitleRow}>
+              <img src="/assets/icons/icon_dashboard.svg" alt="" className={styles.pageTitleIcon} />
+              <h1 className={styles.pageTitle}>管理者画面</h1>
+              <img src="/assets/decorations/deco_graph.png" alt="" className={styles.pageTitleDeco} />
+            </div>
             <p className={styles.pageDescription}>管理している団体の一覧です</p>
           </div>
           <Link to="/organizations/new" className={styles.primaryButton}>
@@ -101,6 +58,7 @@ export default function AdminTopPage() {
 
         {error && (
           <div className={styles.errorAlert}>
+            <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorAlertIcon} />
             <p>{error}</p>
           </div>
         )}

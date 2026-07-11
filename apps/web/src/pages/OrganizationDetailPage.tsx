@@ -6,6 +6,8 @@ import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
 import type { Organization, OrganizationRole, Event } from "@mouju/shared";
+import LoadingPage from "../components/LoadingPage";
+import Header from "../components/Header";
 import styles from "./OrganizationDetailPage.module.css";
 
 type OrgWithRole = Organization & { myRole: OrganizationRole };
@@ -28,6 +30,11 @@ export default function OrganizationDetailPage() {
   const [events, setEvents] = useState<Event[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // 団体削除
+  const [showDeleteOrgModal, setShowDeleteOrgModal] = useState(false);
+  const [isDeletingOrg, setIsDeletingOrg] = useState(false);
+  const [deleteOrgError, setDeleteOrgError] = useState("");
 
   useEffect(() => {
     if (authState.status !== "authenticated" || !organizationId) return;
@@ -54,27 +61,30 @@ export default function OrganizationDetailPage() {
     navigate("/");
   };
 
+  const handleDeleteOrg = async () => {
+    if (!organizationId) return;
+    setIsDeletingOrg(true);
+    setDeleteOrgError("");
+    try {
+      await apiClient.deleteOrganization(organizationId);
+      navigate("/admin");
+    } catch (err) {
+      setDeleteOrgError(err instanceof Error ? err.message : "団体の削除に失敗しました");
+      setIsDeletingOrg(false);
+    }
+  };
+
   if (authState.status === "loading" || isLoading) {
-    return (
-      <div className={styles.loadingPage}>
-        <p className={styles.loadingText}>読み込み中...</p>
-      </div>
-    );
+    return <LoadingPage />;
   }
 
   if (error) {
     return (
-      <div className={styles.page}>
-        <header className={styles.header}>
-          <Link to="/admin" className={styles.logo}>
-            もうじゅうがりAIこうよ
-          </Link>
-          <button className={styles.logoutButton} onClick={handleLogout}>
-            ログアウト
-          </button>
-        </header>
-        <main className={styles.main}>
+      <div className={`${styles.page} bg-texture-admin`}>
+        <Header homeHref="/admin" onLogout={handleLogout} badge="管理者" />
+        <main className={`${styles.main} fade-in-up`}>
           <div className={styles.errorCard}>
+            <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorCardDeco} />
             <p className={styles.errorMessage}>{error}</p>
             <Link to="/admin" className={styles.secondaryButton}>
               管理者トップへ戻る
@@ -90,17 +100,10 @@ export default function OrganizationDetailPage() {
   const isOwner = org.myRole === "owner";
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <Link to="/home" className={styles.logo}>
-          もうじゅうがりAIこうよ
-        </Link>
-        <button className={styles.logoutButton} onClick={handleLogout}>
-          ログアウト
-        </button>
-      </header>
+    <div className={`${styles.page} bg-texture-admin`}>
+      <Header homeHref="/home" onLogout={handleLogout} badge="管理者" />
 
-      <main className={styles.main}>
+      <main className={`${styles.main} fade-in-up`}>
         <div className={styles.breadcrumb}>
           <Link to="/admin" className={styles.breadcrumbLink}>
             管理者トップ
@@ -116,6 +119,7 @@ export default function OrganizationDetailPage() {
               <span className={`${styles.roleBadge} ${styles[`role_${org.myRole}`]}`}>
                 {org.myRole === "owner" ? "オーナー" : "アドミン"}
               </span>
+              <img src="/assets/decorations/deco_3cs.png" alt="" className={styles.orgNameDeco} />
             </div>
             <p className={styles.orgMeta}>
               作成日: {new Date(org.createdAt).toLocaleDateString("ja-JP")}
@@ -153,6 +157,7 @@ export default function OrganizationDetailPage() {
 
           {events.length === 0 ? (
             <div className={styles.emptyCard}>
+              <img src="/assets/decorations/deco_flag.png" alt="" className={styles.emptyCardDeco} />
               <p className={styles.emptyText}>まだイベントがありません</p>
               <p className={styles.emptySubText}>
                 「イベントを作成」からはじめましょう
@@ -164,7 +169,7 @@ export default function OrganizationDetailPage() {
                 <Link
                   key={ev.eventId}
                   to={`/admin/events/${ev.eventId}`}
-                  className={styles.eventCard}
+                  className={`${styles.eventCard} hover-lift`}
                 >
                   <div className={styles.eventCardMain}>
                     <span className={styles.eventTitle}>{ev.title}</span>
@@ -183,7 +188,59 @@ export default function OrganizationDetailPage() {
             </div>
           )}
         </section>
+
+        {/* 団体削除（オーナーのみ） */}
+        {isOwner && (
+          <section className={styles.dangerZone}>
+            <p className={styles.dangerZoneTitle}>危険な操作</p>
+            <p className={styles.dangerZoneDesc}>
+              団体を削除すると、全メンバー・全イベント・全参加者データが削除されます。この操作は取り消せません。
+            </p>
+            <button
+              className={styles.dangerButton}
+              onClick={() => {
+                setShowDeleteOrgModal(true);
+                setDeleteOrgError("");
+              }}
+            >
+              この団体を削除する
+            </button>
+          </section>
+        )}
       </main>
+
+      {/* 団体削除確認モーダル */}
+      {showDeleteOrgModal && org && (
+        <div className={styles.modalOverlay} onClick={() => setShowDeleteOrgModal(false)}>
+          <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
+            <h2 className={styles.modalTitle}>団体を削除</h2>
+            <p className={styles.modalDesc}>
+              <strong>{org.name}</strong> を削除します。
+              全メンバー・全イベント・全参加者データが削除されます。
+              この操作は取り消せません。
+            </p>
+            {deleteOrgError && (
+              <p className={styles.modalError}>{deleteOrgError}</p>
+            )}
+            <div className={styles.modalActions}>
+              <button
+                className={styles.modalCancelButton}
+                onClick={() => setShowDeleteOrgModal(false)}
+                disabled={isDeletingOrg}
+              >
+                キャンセル
+              </button>
+              <button
+                className={styles.modalConfirmButton}
+                onClick={() => void handleDeleteOrg()}
+                disabled={isDeletingOrg}
+              >
+                {isDeletingOrg ? "削除中..." : "削除する"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

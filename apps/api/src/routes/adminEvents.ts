@@ -7,15 +7,21 @@ import {
   findEventsByOrganizationId,
   updateEvent,
   updateEventAssignedAdmin,
+  softDeleteEventCascade,
 } from "../repositories/eventRepository.js";
 import {
   findEventParticipants,
+  findEventParticipant,
   adminWithdrawParticipant,
 } from "../repositories/eventParticipantRepository.js";
 import {
   findOrganizationMember,
   findOrganizationMembersWithUsers,
 } from "../repositories/organizationRepository.js";
+import { findUserById } from "../repositories/userRepository.js";
+import { getEventQuestions } from "../repositories/eventSetupRepository.js";
+import { getParticipantAnswer } from "../repositories/participantAnswerRepository.js";
+import type { AdminAnswerItem, AdminOrphanAnswer, AdminParticipantAnswers } from "@mouju/shared";
 
 const router = Router();
 
@@ -134,7 +140,14 @@ router.get("/api/admin/events/:eventId", requireAuth, async (req, res): Promise<
       return;
     }
 
-    res.json({ ...event, myRole: member.role });
+    const assignedAdminUser = event.assignedAdminUid
+      ? await findUserById(event.assignedAdminUid)
+      : null;
+    const assignedAdminName = assignedAdminUser
+      ? (assignedAdminUser.nickname ?? assignedAdminUser.displayName)
+      : null;
+
+    res.json({ ...event, myRole: member.role, assignedAdminName });
   } catch (error) {
     console.error("GET /api/admin/events/:eventId failed:", error);
     res.status(500).json({ error: "イベント情報の取得に失敗しました" });
@@ -154,11 +167,10 @@ router.put("/api/admin/events/:eventId", requireAuth, async (req, res): Promise<
     }
 
     const member = await findOrganizationMember(event.organizationId, uid);
-    const isOwner = member?.role === "owner";
     const isAssignedAdmin = event.assignedAdminUid === uid;
 
-    if (!isOwner && !isAssignedAdmin) {
-      res.status(403).json({ error: "イベント情報の更新はオーナーまたは担当アドミンのみ可能です" });
+    if (!isAssignedAdmin) {
+      res.status(403).json({ error: "イベント情報の更新は担当アドミンのみ可能です" });
       return;
     }
 
@@ -208,7 +220,8 @@ router.put("/api/admin/events/:eventId", requireAuth, async (req, res): Promise<
   }
 });
 
-// 担当アドミン変更（ownerのみ）
+// 担当アドミン引き継ぎ（owner が自分自身の担当を辞める場合のみ）
+// 条件: 実行者が owner かつ event.assignedAdminUid === uid、引き継ぎ先は admin のみ
 router.put(
   "/api/admin/events/:eventId/assigned-admin",
   requireAuth,
@@ -225,23 +238,34 @@ router.put(
 
       const member = await findOrganizationMember(event.organizationId, uid);
       if (!member || member.role !== "owner") {
-        res.status(403).json({ error: "担当アドミンの変更はオーナーのみ可能です" });
+        res.status(403).json({ error: "この操作はオーナーのみ可能です" });
+        return;
+      }
+
+      // 自分が現在の担当アドミンである場合のみ引き継ぎ可能
+      if (event.assignedAdminUid !== uid) {
+        res.status(403).json({
+          error: "担当アドミンの引き継ぎは、自分自身が担当アドミンのイベントのみ実行できます",
+        });
         return;
       }
 
       const { assignedAdminUid } = req.body as { assignedAdminUid?: unknown };
       if (typeof assignedAdminUid !== "string" || !assignedAdminUid.trim()) {
-        res.status(400).json({ error: "assignedAdminUidを指定してください" });
+        res.status(400).json({ error: "引き継ぎ先を指定してください" });
         return;
       }
 
-      // Verify target is owner or admin of the org
+      if (assignedAdminUid.trim() === uid) {
+        res.status(400).json({ error: "自分自身を引き継ぎ先に指定することはできません" });
+        return;
+      }
+
+      // 引き継ぎ先は admin のみ（owner 不可、user 不可）
       const orgMembers = await findOrganizationMembersWithUsers(event.organizationId);
       const targetMember = orgMembers.find((m) => m.uid === assignedAdminUid.trim());
-      if (!targetMember || (targetMember.role !== "owner" && targetMember.role !== "admin")) {
-        res
-          .status(400)
-          .json({ error: "担当アドミンはこの団体のオーナーまたはアドミンのみ設定できます" });
+      if (!targetMember || targetMember.role !== "admin") {
+        res.status(400).json({ error: "引き継ぎ先はこの団体のアドミンのみ設定できます" });
         return;
       }
 
@@ -249,7 +273,7 @@ router.put(
       res.json(updated);
     } catch (error) {
       console.error("PUT /api/admin/events/:eventId/assigned-admin failed:", error);
-      res.status(500).json({ error: "担当アドミンの変更に失敗しました" });
+      res.status(500).json({ error: "担当アドミンの引き継ぎに失敗しました" });
     }
   },
 );
@@ -280,6 +304,92 @@ router.get(
     } catch (error) {
       console.error("GET /api/admin/events/:eventId/participants failed:", error);
       res.status(500).json({ error: "参加者一覧の取得に失敗しました" });
+    }
+  },
+);
+
+// 参加者ごとの回答詳細取得（質問文と結合。管理画面での確認用）
+// 権限は参加者一覧と同じく、この団体の owner または admin のみ。
+router.get(
+  "/api/admin/events/:eventId/participants/:targetUid/answers",
+  requireAuth,
+  async (req, res): Promise<void> => {
+    try {
+      const { uid } = req.user!;
+      const eventId = String(req.params.eventId);
+      const targetUid = String(req.params.targetUid);
+
+      const event = await findEventById(eventId);
+      if (!event) {
+        res.status(404).json({ error: "イベントが見つかりませんでした" });
+        return;
+      }
+
+      const member = await findOrganizationMember(event.organizationId, uid);
+      if (!member || (member.role !== "owner" && member.role !== "admin")) {
+        res.status(403).json({ error: "参加者の回答閲覧はこの団体のオーナーまたはアドミンのみ可能です" });
+        return;
+      }
+
+      const participant = await findEventParticipant(eventId, targetUid);
+      if (!participant) {
+        res.status(404).json({ error: "参加者が見つかりませんでした" });
+        return;
+      }
+
+      const [questions, answerDoc, user] = await Promise.all([
+        getEventQuestions(eventId),
+        getParticipantAnswer(eventId, targetUid),
+        findUserById(targetUid),
+      ]);
+
+      const approved = questions.filter((q) => q.status === "approved");
+      const answers = answerDoc?.answers ?? {};
+      const matchedKeys = new Set<string>();
+
+      // 承認済み質問と回答を order 昇順で結合。未回答は null。
+      const items: AdminAnswerItem[] = approved
+        .slice()
+        .sort((a, b) => a.order - b.order)
+        .map((q) => {
+          const raw = answers[q.questionId];
+          if (raw !== undefined) matchedKeys.add(q.questionId);
+          const answer =
+            raw === undefined
+              ? null
+              : Array.isArray(raw)
+                ? raw
+                : raw;
+          return {
+            questionId: q.questionId,
+            text: q.text,
+            questionType: q.questionType,
+            options: q.options,
+            required: q.required,
+            order: q.order,
+            answer: answer as string | string[] | null,
+          };
+        });
+
+      // 対応する質問が見つからない回答（旧 demo_q1 などの既存データ互換）。
+      const orphanAnswers: AdminOrphanAnswer[] = Object.entries(answers)
+        .filter(([qid]) => !matchedKeys.has(qid))
+        .map(([qid, value]) => ({ questionId: qid, answer: value }));
+
+      const result: AdminParticipantAnswers = {
+        uid: targetUid,
+        memberNumber: participant.memberNumber,
+        displayName: user?.displayName ?? "",
+        nickname: user?.nickname,
+        status: participant.status,
+        items,
+        orphanAnswers,
+        hasAnswer: answerDoc !== null,
+      };
+      res.json(result);
+    } catch (error) {
+      console.error("GET /api/admin/events/:eventId/participants/:targetUid/answers failed:", error);
+      res.status(500).json({ error: "参加者の回答の取得に失敗しました" });
     }
   },
 );
@@ -327,5 +437,31 @@ router.post(
     }
   },
 );
+
+// イベント削除（担当アドミンのみ・カスケードソフトデリート）
+router.delete("/api/admin/events/:eventId", requireAuth, async (req, res): Promise<void> => {
+  try {
+    const { uid } = req.user!;
+    const eventId = String(req.params.eventId);
+
+    const event = await findEventById(eventId);
+    if (!event) {
+      res.status(404).json({ error: "イベントが見つかりませんでした" });
+      return;
+    }
+
+    const isAssignedAdmin = event.assignedAdminUid === uid;
+    if (!isAssignedAdmin) {
+      res.status(403).json({ error: "イベントの削除は担当アドミンのみ可能です" });
+      return;
+    }
+
+    await softDeleteEventCascade(eventId, uid);
+    res.json({ success: true });
+  } catch (error) {
+    console.error("DELETE /api/admin/events/:eventId failed:", error);
+    res.status(500).json({ error: "イベントの削除に失敗しました" });
+  }
+});
 
 export { router as adminEventsRouter };

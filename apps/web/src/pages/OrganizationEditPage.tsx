@@ -5,6 +5,8 @@ import { signOut } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
+import LoadingPage from "../components/LoadingPage";
+import Header from "../components/Header";
 import styles from "./OrganizationEditPage.module.css";
 
 export default function OrganizationEditPage() {
@@ -65,26 +67,16 @@ export default function OrganizationEditPage() {
   };
 
   if (authState.status === "loading" || isLoading) {
-    return (
-      <div className={styles.loadingPage}>
-        <p className={styles.loadingText}>読み込み中...</p>
-      </div>
-    );
+    return <LoadingPage />;
   }
 
   if (fetchError) {
     return (
-      <div className={styles.page}>
-        <header className={styles.header}>
-          <Link to="/admin" className={styles.logo}>
-            もうじゅうがりAIこうよ
-          </Link>
-          <button className={styles.logoutButton} onClick={handleLogout}>
-            ログアウト
-          </button>
-        </header>
-        <main className={styles.main}>
+      <div className={`${styles.page} bg-texture-admin`}>
+        <Header homeHref="/admin" onLogout={handleLogout} badge="管理者" />
+        <main className={`${styles.main} fade-in-up`}>
           <div className={styles.errorCard}>
+            <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorCardDeco} />
             <p className={styles.errorMessage}>{fetchError}</p>
             <Link
               to={`/admin/organizations/${organizationId}`}
@@ -99,17 +91,10 @@ export default function OrganizationEditPage() {
   }
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <Link to="/home" className={styles.logo}>
-          もうじゅうがりAIこうよ
-        </Link>
-        <button className={styles.logoutButton} onClick={handleLogout}>
-          ログアウト
-        </button>
-      </header>
+    <div className={`${styles.page} bg-texture-admin`}>
+      <Header homeHref="/home" onLogout={handleLogout} badge="管理者" />
 
-      <main className={styles.main}>
+      <main className={`${styles.main} fade-in-up`}>
         <div className={styles.breadcrumb}>
           <Link to="/admin" className={styles.breadcrumbLink}>
             管理者トップ
@@ -126,6 +111,11 @@ export default function OrganizationEditPage() {
         </div>
 
         <div className={styles.card}>
+          <img
+            src="/assets/decorations/deco_clipboead.png"
+            alt=""
+            className={styles.cardDeco}
+          />
           <h1 className={styles.pageTitle}>団体情報を編集する</h1>
 
           <form onSubmit={handleSubmit} className={styles.form}>
@@ -151,6 +141,7 @@ export default function OrganizationEditPage() {
 
             {submitError && (
               <div className={styles.errorAlert}>
+                <img src="/assets/decorations/deco_caution.png" alt="" className={styles.errorAlertIcon} />
                 <p>{submitError}</p>
               </div>
             )}

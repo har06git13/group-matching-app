@@ -33,10 +33,7 @@ router.post("/api/events/:eventId/join", requireAuth, async (req, res): Promise<
     res.status(201).json(participant);
   } catch (error) {
     if (error instanceof Error && error.message === "Already joined") {
-      // Return existing participant info
-      const eventId = String(req.params.eventId);
-      const existing = await findEventParticipant(eventId, req.user!.uid);
-      res.json(existing);
+      res.status(409).json({ error: "すでにこのイベントに参加しています" });
       return;
     }
     console.error("POST /api/events/:eventId/join failed:", error);

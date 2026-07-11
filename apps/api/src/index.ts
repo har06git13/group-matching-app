@@ -10,6 +10,10 @@ import { organizationsRouter } from "./routes/organizations.js";
 import { adminOrganizationsRouter } from "./routes/adminOrganizations.js";
 import { adminEventsRouter } from "./routes/adminEvents.js";
 import { eventsRouter } from "./routes/events.js";
+import { adminSetupRouter } from "./routes/adminSetup.js";
+import { participantAnswersRouter } from "./routes/participantAnswers.js";
+import { adminGroupsRouter } from "./routes/adminGroups.js";
+import { demoRouter } from "./routes/demo.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 8080);
@@ -28,16 +32,23 @@ app.use(meRouter);
 app.use(organizationsRouter);
 app.use(adminOrganizationsRouter);
 app.use(adminEventsRouter);
+app.use(adminSetupRouter);
 app.use(eventsRouter);
+app.use(participantAnswersRouter);
+app.use(adminGroupsRouter);
+app.use(demoRouter);
 
 // React静的ファイル配信（本番環境）
+// コンパイル後のパス: {project_root}/apps/api/dist/apps/api/src/index.js
+// __dirname から6階層上がるとプロジェクトルート
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const clientDistPath = path.resolve(__dirname, "../../web/dist");
+const projectRoot = path.resolve(__dirname, "../../../../../../");
+const clientDistPath = path.join(projectRoot, "apps/web/dist");
 
 if (process.env.NODE_ENV === "production") {
   app.use(express.static(clientDistPath));
 
-  app.get("*", (_req, res) => {
+  app.get("/{*splat}", (_req, res) => {
     res.sendFile(path.join(clientDistPath, "index.html"));
   });
 }

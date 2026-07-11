@@ -56,6 +56,16 @@ export async function upsertUser(params: {
   return toUser(updated.data() as UserDoc);
 }
 
+export async function findUserByEmail(email: string): Promise<User | null> {
+  const snaps = await firestore
+    .collection("users")
+    .where("email", "==", email)
+    .limit(1)
+    .get();
+  if (snaps.empty || !snaps.docs[0]) return null;
+  return toUser(snaps.docs[0].data() as UserDoc);
+}
+
 export async function updateNickname(uid: string, nickname: string): Promise<User> {
   const ref = firestore.collection("users").doc(uid);
   const snap = await ref.get();

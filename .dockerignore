@@ -1,0 +1,35 @@
+# Git
+.git
+.gitignore
+
+# Node.js
+node_modules
+apps/*/node_modules
+packages/*/node_modules
+
+# ビルド成果物（Dockerfile 内でビルドするため不要）
+apps/web/dist
+apps/api/dist
+
+# 環境変数（機密情報）
+.env
+.env.*
+!.env.example
+
+# ログ
+*.log
+npm-debug.log*
+
+# エディタ / OS
+.DS_Store
+.vscode
+.idea
+*.swp
+*.swo
+
+# ドキュメント / テスト
+docs
+*.md
+!README.md
+**/*.test.ts
+**/*.spec.ts

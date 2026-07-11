@@ -6,8 +6,9 @@
   "workspaces": ["apps/*", "packages/*"],
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "concurrently -n web,api \"npm run dev --prefix apps/web\" \"npm run dev --prefix apps/api\"",
-    "build": "npm run build --prefix apps/web && npm run build --prefix apps/api"
+    "dev": "npm run build --prefix packages/shared && concurrently -n web,api \"npm run dev --prefix apps/web\" \"npm run dev --prefix apps/api\"",
+    "build": "npm run build --prefix packages/shared && npm run build --prefix apps/web && npm run build --prefix apps/api",
+    "start": "node apps/api/dist/apps/api/src/index.js"
   },
   "keywords": [],
   "author": "",

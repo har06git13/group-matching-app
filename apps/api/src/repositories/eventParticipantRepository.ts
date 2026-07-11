@@ -242,7 +242,11 @@ export async function findMyEvents(uid: string): Promise<EventWithMyParticipant[
   const eventMap = new Map<string, Event>();
   eventSnaps.forEach((snap) => {
     if (snap.exists) {
-      eventMap.set(snap.id, toEvent(snap.data() as EventDoc));
+      const data = snap.data()!;
+      // 削除済みイベントを除外（deletedAt フィールドが存在する場合はスキップ）
+      if (!data.deletedAt) {
+        eventMap.set(snap.id, toEvent(data as EventDoc));
+      }
     }
   });
 

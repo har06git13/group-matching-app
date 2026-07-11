@@ -47,6 +47,20 @@ MVPでは、以下を最優先する。
 
 ---
 
+### 2.3 グループ分けの情報源と質問方針
+
+グループ分けに使う参加者の属性・嗜好・特徴は、**すべて対象イベントの質問への回答（`participantAnswers`）から取得する**。
+
+- `users` や `organizationMembers` の属性、Googleアカウント由来の情報、メールアドレスからの推測を、グループ分け条件の情報源として使わない。ユーザーデータは `uid` / `displayName` / `nickname` / `memberNumber` など識別・表示用途にのみ使う。
+- 性別・出身地・年齢・趣味などグループ分けに必要な情報は、イベントの質問として参加者に尋ね、その回答を使う。
+- **`groupingCriteria` を生成する際は、その判定に必要な情報を集める質問も同時に生成する**。基準と質問の対応は `groupingCriteria.relatedQuestionIds`（対応する `eventQuestions.questionId` 群）で保持する。
+- 質問生成では自由記述（`text` / `textarea`）を優先する。全体の半数以上を自由記述にし、`textarea` を最低1件含める。性別の均等化や時間帯など、有限カテゴリで均等化する項目のみ選択式を使う。生成結果が方針を満たさない場合は上限付きで再生成し、なお満たさなければ `text` を1件 `textarea` に昇格して最低条件を保証する。
+- グループ生成AIには、**質問文付きの生回答**と、そこから生成した `analyzedAnswers`（補助情報）の両方を渡す。最終的な根拠は質問への回答とする。
+- 回答がない場合、ユーザープロフィールから補完しない。未回答はその条件について「判定不能」として扱う（必須質問の未回答は既存仕様どおり `answered` にしない）。
+- 管理者（対象団体の owner または admin）は、管理画面で各参加者の回答を質問文付きで確認できる。一般参加者は他者の回答を閲覧できない。回答閲覧権限はAPI側でも検証する。
+
+---
+
 ## 3. システム構成
 
 ### 3.1 採用技術
@@ -487,8 +501,11 @@ type GroupingCriteria = {
   status: 'draft' | 'approved';
   createdAt: Timestamp;
   approvedAt?: Timestamp;
+  relatedQuestionIds?: string[]; // この基準の判定に必要な情報を集める、対応する eventQuestions.questionId 群
 };
 ```
+
+`relatedQuestionIds` により、各グループ分け基準と、その判定に必要な質問を紐づける。グループ生成AIには、基準ごとに対応する質問文を併記して渡す（[2.3](#23-グループ分けの情報源と質問方針) 参照）。
 
 ### 7.9 participantAnswers
 
@@ -627,6 +644,7 @@ Cloud Loggingには個人情報や自由記述を出さず、Firestore上のロ�
 | PUT | `/api/admin/events/:eventId` | owner/assignedAdmin | イベント情報更新 |
 | PUT | `/api/admin/organizations/:organizationId/members/:uid/role` | owner | ロール変更（admin→user 降格時に担当イベントがあれば successorUid 必須、409 REQUIRES_SUCCESSOR を返す） |
 | GET | `/api/admin/events/:eventId/participants` | owner/admin | 参加者一覧・回答状況取得 |
+| GET | `/api/admin/events/:eventId/participants/:targetUid/answers` | owner/admin | 参加者ごとの回答詳細取得（`eventQuestions` と結合し質問文付きで返す。未回答・対応質問なしを区別） |
 | POST | `/api/admin/events/:eventId/participants/:uid/withdraw` | owner/admin | 管理者による参加取り消し（Should） |
 
 ### 8.5 AIセットアップAPI
@@ -700,10 +718,16 @@ Cloud Loggingには個人情報や自由記述を出さず、Firestore上のロ�
 ```ts
 type AdminSetupOutput = {
   questions: EventQuestion[];
-  criteria: GroupingCriteria[];
+  criteria: GroupingCriteria[]; // 各基準は relatedQuestionOrders で対応質問を指定（保存時に relatedQuestionIds へ変換）
   notes: string[];
 };
 ```
+
+質問生成方針（[2.3](#23-グループ分けの情報源と質問方針) 参照）：
+
+- 自由記述（`text` / `textarea`）を優先し、全体の半数以上を自由記述にする。`textarea` を最低1件含める。
+- 各グループ分け基準に対応する質問を必ず生成し、基準に `relatedQuestionOrders`（対応質問の order）を持たせる。保存時に `relatedQuestionIds` へ変換する。
+- 生成後に自由記述比率・`textarea` 有無を検証し、満たさなければ上限付き（最大2回）で再生成。なお満たさなければ `text` を1件 `textarea` に昇格して最低条件を保証する。
 
 ### 9.2 AnswerAnalysisAgent
 
@@ -731,10 +755,14 @@ type AnswerAnalysisOutput = {
 入力：
 
 - eventId
-- 承認済み基準
+- 承認済み基準（各基準の対応質問 `relatedQuestionIds` を含む）
+- 承認済み質問（質問文・タイプ・選択肢）
 - 参加者一覧
-- 分析済み回答
+- 参加者ごとの生回答（`participantAnswers`。質問文と結合して渡す。グループ分けの主たる情報源）
+- 分析済み回答（`analyzedAnswers`。補助情報）
 - targetGroupSize / minGroupSize / maxGroupSize
+
+グループ分けの根拠は質問への回答とする。`users` / `organizationMembers` の属性は使わない。未回答は判定不能として扱い、プロフィールから補完しない（[2.3](#23-グループ分けの情報源と質問方針) 参照）。
 
 出力：
 

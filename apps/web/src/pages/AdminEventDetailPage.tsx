@@ -1,114 +1,115 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { signOut, signInWithCustomToken } from "firebase/auth";
+import { signOut } from "firebase/auth";
 
 import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
-import type { Event, OrganizationMemberWithUser, OrganizationRole } from "@mouju/shared";
+import type {
+  DemoSeedResult,
+  Event,
+  OrganizationMemberWithUser,
+  OrganizationRole,
+} from "@mouju/shared";
 import LoadingPage from "../components/LoadingPage";
 import Header from "../components/Header";
 import styles from "./AdminEventDetailPage.module.css";
 
 type EventWithRole = Event & { myRole: OrganizationRole; assignedAdminName: string | null };
 
-type DemoUser = { uid: string; email: string; nickname: string };
+// デモ用参加者・回答・分析結果を生成するパネル（担当アドミン・承認済みイベントのみ表示）。
+function DemoSeedPanel({ eventId, onGenerated }: { eventId: string; onGenerated?: () => void }) {
+  const [count, setCount] = useState(12);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState<DemoSeedResult | null>(null);
 
-function DemoSeedPanel({ eventId }: { eventId: string }) {
-  const navigate = useNavigate();
-  const [count, setCount] = useState(3);
-  const [isSeeding, setIsSeeding] = useState(false);
-  const [seedError, setSeedError] = useState("");
-  const [seededUsers, setSeededUsers] = useState<DemoUser[]>([]);
-  const [loginLoadingUid, setLoginLoadingUid] = useState<string | null>(null);
+  const isCountValid = Number.isInteger(count) && count >= 1 && count <= 30;
 
-  const handleSeed = async () => {
-    setIsSeeding(true);
-    setSeedError("");
+  const handleGenerate = async () => {
+    if (!isCountValid) return;
+    setIsGenerating(true);
+    setError("");
     try {
-      const res = await fetch("/api/demo/seed", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ eventId, count }),
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error((body as { error?: string }).error ?? `HTTP ${res.status}`);
-      }
-      setSeededUsers(body as DemoUser[]);
+      const res = await apiClient.generateDemoData(eventId, count);
+      setResult(res);
+      onGenerated?.();
     } catch (err) {
-      setSeedError(err instanceof Error ? err.message : "エラーが発生しました");
+      setError(err instanceof Error ? err.message : "デモデータの生成に失敗しました");
     } finally {
-      setIsSeeding(false);
-    }
-  };
-
-  const handleLoginAs = async (uid: string) => {
-    setLoginLoadingUid(uid);
-    setSeedError("");
-    try {
-      const res = await fetch("/api/demo/login-as", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ uid }),
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error((body as { error?: string }).error ?? `HTTP ${res.status}`);
-      }
-      const { customToken } = body as { customToken: string };
-      await signInWithCustomToken(auth, customToken);
-      navigate("/home");
-    } catch (err) {
-      setSeedError(err instanceof Error ? err.message : "ログインに失敗しました");
-    } finally {
-      setLoginLoadingUid(null);
+      setIsGenerating(false);
     }
   };
 
   return (
     <section className={styles.demoPanel}>
       <p className={styles.demoPanelBadge}>デモ専用</p>
-      <h2 className={styles.demoPanelTitle}>デモ用参加者を追加</h2>
+      <h2 className={styles.demoPanelTitle}>デモ用参加者・回答を生成</h2>
       <p className={styles.demoPanelDesc}>
-        ダミー参加者データを生成し、そのユーザーとしてログインできます。
+        承認済みの質問に対する回答と、グループ生成に必要な分析結果を持つデモ参加者を生成します。実際に参加したユーザーと一緒にグループ生成できます。
       </p>
       <div className={styles.demoInputRow}>
         <label className={styles.demoLabel}>
-          人数
+          生成するデモ参加者数
           <input
             type="number"
             min={1}
-            max={20}
+            max={30}
             value={count}
-            onChange={(e) => setCount(Math.max(1, Math.min(20, Number(e.target.value))))}
+            onChange={(e) => setCount(Math.floor(Number(e.target.value)))}
             className={styles.demoNumberInput}
+            disabled={isGenerating}
           />
         </label>
         <button
           className={styles.demoSeedButton}
-          onClick={handleSeed}
-          disabled={isSeeding}
+          onClick={handleGenerate}
+          disabled={isGenerating || !isCountValid}
         >
-          {isSeeding ? "生成中..." : "シード実行"}
+          {isGenerating ? "デモデータを生成しています…" : "デモデータを生成"}
         </button>
       </div>
-      {seedError && <p className={styles.demoError}>{seedError}</p>}
-      {seededUsers.length > 0 && (
-        <div className={styles.demoUserList}>
-          <p className={styles.demoUserListTitle}>生成されたユーザー</p>
-          {seededUsers.map((user) => (
-            <div key={user.uid} className={styles.demoUserRow}>
-              <span className={styles.demoUserEmail}>{user.email}</span>
-              <button
-                className={styles.demoLoginButton}
-                onClick={() => handleLoginAs(user.uid)}
-                disabled={loginLoadingUid !== null}
-              >
-                {loginLoadingUid === user.uid ? "処理中..." : "このユーザーでログイン"}
-              </button>
+      <p className={styles.demoPanelNote}>
+        既存のデモ参加者とその回答・分析結果だけを置き換えます。実際に参加したユーザーと回答は変更されません。
+      </p>
+      {!isCountValid && (
+        <p className={styles.demoError}>1〜30人の範囲で指定してください。</p>
+      )}
+      {isGenerating && (
+        <p className={styles.demoProgress}>
+          AIが回答と分析結果を生成しています。人数によっては十数秒かかることがあります…
+        </p>
+      )}
+      {error && <p className={styles.demoError}>{error}</p>}
+      {result && (
+        <div className={styles.demoResult}>
+          <p className={styles.demoResultTitle}>生成結果</p>
+          <div className={styles.demoResultGrid}>
+            <div className={styles.demoResultItem}>
+              <span className={styles.demoResultNum}>{result.demoParticipantCount}</span>
+              <span className={styles.demoResultLabel}>デモ参加者</span>
             </div>
-          ))}
+            <div className={styles.demoResultItem}>
+              <span className={styles.demoResultNum}>{result.answerCount}</span>
+              <span className={styles.demoResultLabel}>回答生成</span>
+            </div>
+            <div className={styles.demoResultItem}>
+              <span className={styles.demoResultNum}>{result.analysisCount}</span>
+              <span className={styles.demoResultLabel}>分析結果生成</span>
+            </div>
+            <div className={styles.demoResultItem}>
+              <span className={styles.demoResultNum}>{result.failCount}</span>
+              <span className={styles.demoResultLabel}>失敗</span>
+            </div>
+            <div className={styles.demoResultItem}>
+              <span className={styles.demoResultNum}>{result.realParticipantCount}</span>
+              <span className={styles.demoResultLabel}>実在参加者</span>
+            </div>
+            <div className={styles.demoResultItem}>
+              <span className={styles.demoResultNum}>{result.groupingTargetCount}</span>
+              <span className={styles.demoResultLabel}>グループ生成対象</span>
+            </div>
+          </div>
         </div>
       )}
     </section>
@@ -175,6 +176,20 @@ export default function AdminEventDetailPage() {
       })
       .finally(() => setIsLoading(false));
   }, [authState.status, eventId]);
+
+  // デモ生成後などに参加者数を再取得する
+  const reloadParticipantCount = () => {
+    if (!eventId) return;
+    apiClient
+      .getEventParticipants(eventId)
+      .then((participants) => {
+        const active = participants.filter((p) => p.status !== "withdrawn");
+        setParticipantCount(active.length);
+      })
+      .catch(() => {
+        // 参加者数の再取得失敗は致命的ではないため無視する
+      });
+  };
 
   // owner かつ自分が担当アドミンの場合のみ、引き継ぎ候補（admin のみ）を取得
   useEffect(() => {
@@ -491,9 +506,11 @@ export default function AdminEventDetailPage() {
           </div>
         </section>
 
-        {import.meta.env.VITE_ALLOW_DEMO_SEED === "true" && (
-          <DemoSeedPanel eventId={event.eventId} />
-        )}
+        {import.meta.env.VITE_ALLOW_DEMO_SEED === "true" &&
+          isAssignedAdmin &&
+          event.status !== "draft" && (
+            <DemoSeedPanel eventId={event.eventId} onGenerated={reloadParticipantCount} />
+          )}
 
         {/* イベント削除（担当アドミンのみ） */}
         {canOperate && (

@@ -69,6 +69,8 @@ export async function replaceEventSetup(
     description: string;
     priority: number;
     weight: number;
+    // この基準に対応する質問の order 群（questionId へ変換して保存する）。省略可。
+    relatedQuestionOrders?: number[];
   }>,
 ): Promise<{ questions: EventQuestion[]; criteria: GroupingCriteria[] }> {
   const deleteBatch = firestore.batch();
@@ -94,10 +96,14 @@ export async function replaceEventSetup(
   const questionRefs: FirebaseFirestore.DocumentReference[] = [];
   const criteriaRefs: FirebaseFirestore.DocumentReference[] = [];
 
+  // 基準の relatedQuestionOrders を questionId に変換するため、order→questionId を記録する。
+  const orderToQuestionId = new Map<number, string>();
+
   for (const q of questions) {
     const questionId = generateId("q");
     const ref = firestore.collection("eventQuestions").doc(questionId);
     questionRefs.push(ref);
+    orderToQuestionId.set(q.order, questionId);
     const doc: Record<string, unknown> = {
       questionId,
       eventId,
@@ -119,7 +125,7 @@ export async function replaceEventSetup(
     const criteriaId = generateId("c");
     const ref = firestore.collection("groupingCriteria").doc(criteriaId);
     criteriaRefs.push(ref);
-    saveBatch.set(ref, {
+    const doc: Record<string, unknown> = {
       criteriaId,
       eventId,
       label: c.label,
@@ -128,7 +134,15 @@ export async function replaceEventSetup(
       weight: c.weight,
       status: "draft",
       createdAt: now,
-    });
+    };
+    // 対応する質問の questionId を紐づける（存在する order のみ）。
+    const relatedQuestionIds = (c.relatedQuestionOrders ?? [])
+      .map((o) => orderToQuestionId.get(o))
+      .filter((id): id is string => id !== undefined);
+    if (relatedQuestionIds.length > 0) {
+      doc.relatedQuestionIds = relatedQuestionIds;
+    }
+    saveBatch.set(ref, doc);
   }
 
   await saveBatch.commit();

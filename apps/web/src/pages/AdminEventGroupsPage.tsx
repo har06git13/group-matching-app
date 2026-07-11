@@ -5,10 +5,34 @@ import { signOut } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
+import { formatNameWithId } from "../lib/display";
 import type { GroupResult, Event, OrganizationRole } from "@mouju/shared";
 import LoadingPage from "../components/LoadingPage";
 import Header from "../components/Header";
 import styles from "./AdminEventGroupsPage.module.css";
+
+type MemberInfo = { memberNumber: string; name: string };
+
+// グループメンバーのUIDを、全グループで統一された決定的な順序に並べる。
+// 優先順位: 1. memberNumber → 2. 名前 → 3. uid。
+// participantMap に情報が無いメンバー（退会・欠損など）は末尾へ回す。
+// グループの所属自体は変更せず、表示順のみを安定させる。
+function sortMemberUids(uids: string[], map: Map<string, MemberInfo>): string[] {
+  return [...uids].sort((a, b) => {
+    const ia = map.get(a);
+    const ib = map.get(b);
+    if (ia && ib) {
+      const byNumber = ia.memberNumber.localeCompare(ib.memberNumber, "ja");
+      if (byNumber !== 0) return byNumber;
+      const byName = ia.name.localeCompare(ib.name, "ja");
+      if (byName !== 0) return byName;
+      return a.localeCompare(b);
+    }
+    if (ia && !ib) return -1;
+    if (!ia && ib) return 1;
+    return a.localeCompare(b);
+  });
+}
 
 const STATUS_LABELS: Record<string, string> = {
   draft: "準備中",
@@ -367,11 +391,11 @@ export default function AdminEventGroupsPage() {
                   <div className={styles.groupSection}>
                     <p className={styles.groupSectionLabel}>メンバー（{group.members.length}人）</p>
                     <div className={styles.memberList}>
-                      {group.members.map((uid) => {
+                      {sortMemberUids(group.members, participantMap).map((uid) => {
                         const info = participantMap.get(uid);
                         return (
                           <span key={uid} className={styles.memberTag}>
-                            {info ? `${info.memberNumber} ${info.name}` : uid.slice(0, 8) + "…"}
+                            {info ? formatNameWithId(info.name, info.memberNumber) : uid.slice(0, 8) + "…"}
                           </span>
                         );
                       })}

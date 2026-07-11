@@ -505,8 +505,10 @@
 }
 
 .memberList {
+  /* メンバーを1列の縦並びにする。各チップは内容（名前の長さ）に応じた幅で左詰め。 */
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 6px;
 }
 
@@ -516,6 +518,9 @@
   background: #ECEBFF;
   padding: 3px 10px;
   border-radius: 6px;
+  /* 長い名前はチップ内で折り返す（はみ出し防止） */
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .startersList {

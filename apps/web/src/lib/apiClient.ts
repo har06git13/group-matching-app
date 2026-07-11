@@ -207,6 +207,12 @@ export const apiClient = {
       `/api/admin/events/${eventId}/participants`,
     ),
 
+  // 参加者ごとの回答詳細（質問文結合済み）を取得する。管理者のみ。
+  getParticipantAnswers: (eventId: string, targetUid: string) =>
+    request<import("@mouju/shared").AdminParticipantAnswers>(
+      `/api/admin/events/${eventId}/participants/${targetUid}/answers`,
+    ),
+
   joinEvent: (eventId: string) =>
     request<import("@mouju/shared").EventParticipant>(`/api/events/${eventId}/join`, {
       method: "POST",

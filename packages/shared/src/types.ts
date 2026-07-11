@@ -126,6 +126,9 @@ export type GroupingCriteria = {
   status: "draft" | "approved";
   createdAt: string;
   approvedAt?: string;
+  // この基準の判定に必要な情報を集める、対応する質問の questionId 群。
+  // グループ分けは常に質問への回答を情報源とするため、基準と質問を紐づける。
+  relatedQuestionIds?: string[];
 };
 
 export type ParticipantAnswer = {
@@ -183,6 +186,39 @@ export type GroupResult = {
 };
 
 export type AgentType = "adminSetup" | "answerAnalysis" | "grouping" | "conversationSupport";
+
+// 管理画面で参加者の回答を質問文付きで確認するためのレスポンス。
+// eventQuestions と participantAnswers を結合し、未回答・孤立回答も区別できる形にする。
+export type AdminAnswerItem = {
+  questionId: string;
+  text: string;
+  questionType: QuestionType;
+  options?: string[];
+  required: boolean;
+  order: number;
+  // 回答値。未回答の場合は null。
+  answer: string | string[] | null;
+};
+
+export type AdminOrphanAnswer = {
+  // eventQuestions に対応する質問が見つからない回答キー（旧 demo_q1 など）。
+  questionId: string;
+  answer: string | string[];
+};
+
+export type AdminParticipantAnswers = {
+  uid: string;
+  memberNumber: string;
+  displayName: string;
+  nickname?: string;
+  status: EventParticipantStatus;
+  // 承認済み質問と結合した回答（order 昇順）。
+  items: AdminAnswerItem[];
+  // 対応する質問が見つからない回答（既存データ互換）。
+  orphanAnswers: AdminOrphanAnswer[];
+  // 回答ドキュメントが存在するか（未回答参加者は false）。
+  hasAnswer: boolean;
+};
 
 export type AiExecutionLog = {
   aiExecutionLogId: string;

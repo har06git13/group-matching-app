@@ -11,6 +11,7 @@ import {
 } from "../repositories/eventRepository.js";
 import {
   findEventParticipants,
+  findEventParticipant,
   adminWithdrawParticipant,
 } from "../repositories/eventParticipantRepository.js";
 import {
@@ -18,6 +19,9 @@ import {
   findOrganizationMembersWithUsers,
 } from "../repositories/organizationRepository.js";
 import { findUserById } from "../repositories/userRepository.js";
+import { getEventQuestions } from "../repositories/eventSetupRepository.js";
+import { getParticipantAnswer } from "../repositories/participantAnswerRepository.js";
+import type { AdminAnswerItem, AdminOrphanAnswer, AdminParticipantAnswers } from "@mouju/shared";
 
 const router = Router();
 
@@ -300,6 +304,92 @@ router.get(
     } catch (error) {
       console.error("GET /api/admin/events/:eventId/participants failed:", error);
       res.status(500).json({ error: "参加者一覧の取得に失敗しました" });
+    }
+  },
+);
+
+// 参加者ごとの回答詳細取得（質問文と結合。管理画面での確認用）
+// 権限は参加者一覧と同じく、この団体の owner または admin のみ。
+router.get(
+  "/api/admin/events/:eventId/participants/:targetUid/answers",
+  requireAuth,
+  async (req, res): Promise<void> => {
+    try {
+      const { uid } = req.user!;
+      const eventId = String(req.params.eventId);
+      const targetUid = String(req.params.targetUid);
+
+      const event = await findEventById(eventId);
+      if (!event) {
+        res.status(404).json({ error: "イベントが見つかりませんでした" });
+        return;
+      }
+
+      const member = await findOrganizationMember(event.organizationId, uid);
+      if (!member || (member.role !== "owner" && member.role !== "admin")) {
+        res.status(403).json({ error: "参加者の回答閲覧はこの団体のオーナーまたはアドミンのみ可能です" });
+        return;
+      }
+
+      const participant = await findEventParticipant(eventId, targetUid);
+      if (!participant) {
+        res.status(404).json({ error: "参加者が見つかりませんでした" });
+        return;
+      }
+
+      const [questions, answerDoc, user] = await Promise.all([
+        getEventQuestions(eventId),
+        getParticipantAnswer(eventId, targetUid),
+        findUserById(targetUid),
+      ]);
+
+      const approved = questions.filter((q) => q.status === "approved");
+      const answers = answerDoc?.answers ?? {};
+      const matchedKeys = new Set<string>();
+
+      // 承認済み質問と回答を order 昇順で結合。未回答は null。
+      const items: AdminAnswerItem[] = approved
+        .slice()
+        .sort((a, b) => a.order - b.order)
+        .map((q) => {
+          const raw = answers[q.questionId];
+          if (raw !== undefined) matchedKeys.add(q.questionId);
+          const answer =
+            raw === undefined
+              ? null
+              : Array.isArray(raw)
+                ? raw
+                : raw;
+          return {
+            questionId: q.questionId,
+            text: q.text,
+            questionType: q.questionType,
+            options: q.options,
+            required: q.required,
+            order: q.order,
+            answer: answer as string | string[] | null,
+          };
+        });
+
+      // 対応する質問が見つからない回答（旧 demo_q1 などの既存データ互換）。
+      const orphanAnswers: AdminOrphanAnswer[] = Object.entries(answers)
+        .filter(([qid]) => !matchedKeys.has(qid))
+        .map(([qid, value]) => ({ questionId: qid, answer: value }));
+
+      const result: AdminParticipantAnswers = {
+        uid: targetUid,
+        memberNumber: participant.memberNumber,
+        displayName: user?.displayName ?? "",
+        nickname: user?.nickname,
+        status: participant.status,
+        items,
+        orphanAnswers,
+        hasAnswer: answerDoc !== null,
+      };
+      res.json(result);
+    } catch (error) {
+      console.error("GET /api/admin/events/:eventId/participants/:targetUid/answers failed:", error);
+      res.status(500).json({ error: "参加者の回答の取得に失敗しました" });
     }
   },
 );

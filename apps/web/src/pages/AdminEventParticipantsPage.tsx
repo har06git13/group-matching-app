@@ -77,6 +77,8 @@ export default function AdminEventParticipantsPage() {
   const active = participants.filter((p) => p.status !== "withdrawn");
   const answered = participants.filter((p) => p.status === "answered");
   const withdrawn = participants.filter((p) => p.status === "withdrawn");
+  const realActive = active.filter((p) => p.isDemo !== true);
+  const demoActive = active.filter((p) => p.isDemo === true);
 
   return (
     <div className={`${styles.page} bg-texture-admin`}>
@@ -116,6 +118,14 @@ export default function AdminEventParticipantsPage() {
             <p className={styles.summaryLabel}>参加中</p>
           </div>
           <div className={styles.summaryItem}>
+            <p className={styles.summaryNumber}>{realActive.length}</p>
+            <p className={styles.summaryLabel}>実在参加者</p>
+          </div>
+          <div className={styles.summaryItem}>
+            <p className={styles.summaryNumber}>{demoActive.length}</p>
+            <p className={styles.summaryLabel}>デモ参加者</p>
+          </div>
+          <div className={styles.summaryItem}>
             <p className={styles.summaryNumber}>{answered.length}</p>
             <p className={styles.summaryLabel}>回答済み</p>
           </div>
@@ -151,7 +161,24 @@ export default function AdminEventParticipantsPage() {
                     <td>
                       <span className={styles.memberNumber}>{p.memberNumber}</span>
                     </td>
-                    <td>{p.userDisplayName}</td>
+                    <td>
+                      {p.userDisplayName}
+                      {p.isDemo && (
+                        <span
+                          style={{
+                            marginLeft: "6px",
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            color: "#9A6B2E",
+                            background: "#F4E2C8",
+                            borderRadius: "999px",
+                            padding: "1px 8px",
+                          }}
+                        >
+                          デモ
+                        </span>
+                      )}
+                    </td>
                     <td>{p.userNickname ?? "—"}</td>
                     <td>
                       <span

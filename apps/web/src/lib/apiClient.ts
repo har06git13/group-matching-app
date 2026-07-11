@@ -335,4 +335,11 @@ export const apiClient = {
       memberDisplays: Array<{ memberNumber: string; isMe: boolean }>;
       eventTitle: string;
     }>(`/api/participant/events/${eventId}/result`),
+
+  // Demo（デモ用参加者・回答生成）。Firebase IDトークンを付けて送る。
+  generateDemoData: (eventId: string, count: number) =>
+    request<import("@mouju/shared").DemoSeedResult>("/api/demo/seed", {
+      method: "POST",
+      body: JSON.stringify({ eventId, count }),
+    }),
 };

@@ -557,6 +557,65 @@
   margin: 12px 0 0;
 }
 
+.demoPanelNote {
+  font-size: 12px;
+  color: #9A6B2E;
+  background: #FDF6E8;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 12px 0 0;
+  line-height: 1.6;
+}
+
+.demoProgress {
+  font-size: 13px;
+  color: #5961D8;
+  margin: 12px 0 0;
+}
+
+.demoResult {
+  margin-top: 20px;
+  background: #FFFFFF;
+  border: 1px solid #E8E6F0;
+  border-radius: 12px;
+  padding: 16px 20px;
+}
+
+.demoResultTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: #6B7285;
+  margin: 0 0 12px;
+}
+
+.demoResultGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 12px;
+}
+
+.demoResultItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: #FBFAFD;
+  border-radius: 8px;
+  padding: 10px 8px;
+}
+
+.demoResultNum {
+  font-size: 22px;
+  font-weight: 700;
+  color: #7C83FD;
+}
+
+.demoResultLabel {
+  font-size: 11px;
+  color: #6B7285;
+  text-align: center;
+}
+
 .demoUserList {
   margin-top: 20px;
   display: flex;

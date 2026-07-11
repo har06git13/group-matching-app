@@ -145,19 +145,24 @@ export async function saveAnalyzedAnswer(params: {
   const ref = firestore.collection("analyzedAnswers").doc(docId);
   const now = FieldValue.serverTimestamp();
 
-  const data = {
+  const data: Record<string, unknown> = {
     analysisId: docId,
     eventId: params.eventId,
     organizationId: params.organizationId,
     uid: params.uid,
     interests: params.interests,
     talkTopics: params.talkTopics,
-    concernSummary: params.concernSummary,
     supportHints: params.supportHints,
     conversationSeeds: params.conversationSeeds,
     promptVersion: params.promptVersion,
     updatedAt: now,
   };
+  // concernSummary は任意項目。undefined を Firestore に渡すと
+  // 「Cannot use "undefined" as a Firestore value」で保存失敗するため、
+  // 値がある場合のみキーを付与する。
+  if (params.concernSummary !== undefined) {
+    data.concernSummary = params.concernSummary;
+  }
 
   const snap = await ref.get();
   if (snap.exists) {

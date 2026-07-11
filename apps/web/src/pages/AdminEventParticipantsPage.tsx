@@ -5,6 +5,7 @@ import { signOut } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
 import { apiClient } from "../lib/apiClient";
+import { formatNameWithId } from "../lib/display";
 import type {
   AdminAnswerItem,
   AdminParticipantAnswers,
@@ -261,8 +262,7 @@ export default function AdminEventParticipantsPage() {
             <table className={styles.table}>
               <thead>
                 <tr>
-                  <th>番号</th>
-                  <th>名前</th>
+                  <th>名前（番号）</th>
                   <th>ニックネーム</th>
                   <th>ステータス</th>
                   <th>参加日時</th>
@@ -276,10 +276,7 @@ export default function AdminEventParticipantsPage() {
                     <Fragment key={p.eventParticipantId}>
                       <tr>
                         <td>
-                          <span className={styles.memberNumber}>{p.memberNumber}</span>
-                        </td>
-                        <td>
-                          {p.userDisplayName}
+                          {formatNameWithId(p.userDisplayName, p.memberNumber)}
                           {p.isDemo && (
                             <span
                               style={{
@@ -324,7 +321,7 @@ export default function AdminEventParticipantsPage() {
                       </tr>
                       {isExpanded && (
                         <tr className={styles.detailRow}>
-                          <td colSpan={6}>
+                          <td colSpan={5}>
                             <ParticipantAnswersDetail
                               data={answersCache[p.uid] ?? null}
                               isLoading={answerLoadingUid === p.uid}

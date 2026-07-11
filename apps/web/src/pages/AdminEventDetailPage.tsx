@@ -367,10 +367,12 @@ export default function AdminEventDetailPage() {
             ) : (
               <p className={styles.assignedAdminInfo}>
                 {event.assignedAdminName ?? "担当アドミン"}
-                {canOperate ? "" : "（閲覧専用）"}
               </p>
             )}
             <p className={styles.assignedAdminNote}>担当アドミンは通常変更できません</p>
+            {!isAssignedAdmin && (
+              <p className={styles.viewOnlyNote}>あなたはこのイベントを閲覧できますが、設定やグループ生成などの操作は担当アドミンのみ行えます。</p>
+            )}
 
             {/* owner かつ自分が担当アドミンの場合のみ：引き継ぎUI */}
             {isOwner && isAssignedAdmin && !resignSuccess && (
@@ -483,7 +485,7 @@ export default function AdminEventDetailPage() {
               <img src="/assets/icons/icon_group_cards.svg" alt="" className={styles.navCardIcon} />
               <span className={styles.navCardTitle}>グループ生成・管理</span>
               <span className={styles.navCardDesc}>
-                {canOperate ? "AIがグループ案を提案・管理" : "グループ案を閲覧（閲覧専用）"}
+                {canOperate ? "AIがグループ案を提案・管理" : "グループ案を閲覧できます"}
               </span>
             </Link>
           </div>

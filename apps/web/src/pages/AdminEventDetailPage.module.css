@@ -239,7 +239,18 @@
 .assignedAdminNote {
   font-size: 12px;
   color: #98A1B2;
-  margin: 0;
+  margin: 4px 0 0;
+}
+
+.viewOnlyNote {
+  font-size: 12px;
+  color: #5961D8;
+  background: #ECEBFF;
+  border-left: 3px solid #7C83FD;
+  border-radius: 0 6px 6px 0;
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  line-height: 1.6;
 }
 
 .resignSection {

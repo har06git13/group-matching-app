@@ -13,6 +13,8 @@ export type User = {
   nickname?: string;
   createdAt: string;
   updatedAt: string;
+  // デモ用に自動生成されたユーザーは true。実在ユーザーには付与しない。
+  isDemo?: boolean;
 };
 
 export type Organization = {
@@ -35,6 +37,8 @@ export type OrganizationMember = {
   updatedAt: string;
   deletedAt?: string;
   deletedBy?: string;
+  // デモ用に自動生成されたメンバーは true。実在メンバーには付与しない。
+  isDemo?: boolean;
 };
 
 export type OrganizationMemberWithUser = OrganizationMember & {
@@ -98,6 +102,12 @@ export type EventParticipant = {
   answeredAt?: string;
   withdrawnAt?: string;
   updatedAt: string;
+  // デモ用に自動生成された参加者は true。実在参加者には付与しない。
+  isDemo?: boolean;
+  // 同一バッチで生成されたデモ参加者を識別するためのID。
+  demoBatchId?: string;
+  // デモ参加者の連番（1始まり）。
+  demoIndex?: number;
 };
 
 export type QuestionType = "text" | "textarea" | "singleSelect" | "multiSelect";
@@ -139,6 +149,8 @@ export type ParticipantAnswer = {
   answers: Record<string, string | string[]>;
   createdAt: string;
   updatedAt: string;
+  // デモ用に自動生成された回答は true。実在参加者の回答には付与しない。
+  isDemo?: boolean;
 };
 
 export type AnalyzedAnswer = {
@@ -154,6 +166,8 @@ export type AnalyzedAnswer = {
   promptVersion: string;
   createdAt: string;
   updatedAt: string;
+  // デモ用に自動生成された分析結果は true。実在参加者の分析には付与しない。
+  isDemo?: boolean;
 };
 
 export type GeneratedGroup = {
@@ -185,7 +199,28 @@ export type GroupResult = {
   publishedAt?: string;
 };
 
-export type AgentType = "adminSetup" | "answerAnalysis" | "grouping" | "conversationSupport";
+export type AgentType =
+  | "adminSetup"
+  | "answerAnalysis"
+  | "grouping"
+  | "conversationSupport"
+  | "demoParticipant";
+
+// デモ参加者・回答生成APIのレスポンス
+export type DemoSeedResult = {
+  // 今回保存できたデモ参加者数
+  demoParticipantCount: number;
+  // 生成した回答（participantAnswers）数
+  answerCount: number;
+  // 生成した分析結果（analyzedAnswers）数
+  analysisCount: number;
+  // 生成に失敗した人数（要求人数 - 保存人数）
+  failCount: number;
+  // 実在（非デモ・非取り消し）参加者数
+  realParticipantCount: number;
+  // グループ生成対象となる合計人数（実在 + デモ）
+  groupingTargetCount: number;
+};
 
 // 管理画面で参加者の回答を質問文付きで確認するためのレスポンス。
 // eventQuestions と participantAnswers を結合し、未回答・孤立回答も区別できる形にする。

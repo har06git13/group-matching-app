@@ -194,13 +194,21 @@ router.post(
         [...analyzedMap.entries()].filter(([uid]) => analyzedMap.has(uid)),
       );
 
+      // 生回答（uid -> {questionId: 回答}）を構築。グループ分けの主たる情報源。
+      const rawAnswersRecord: Record<string, Record<string, string | string[]>> = {};
+      for (const a of existingAnswers) {
+        rawAnswersRecord[a.uid] = a.answers;
+      }
+
       let agentResult: Awaited<ReturnType<typeof runGroupingAgent>>;
       try {
         agentResult = await runGroupingAgent({
           eventId,
           organizationId: event.organizationId,
           criteria: approvedCriteria,
+          questions: approvedQs,
           participants: groupingParticipants,
+          rawAnswers: rawAnswersRecord,
           analyzedAnswers: analyzedAnswersRecord,
           targetGroupSize: event.targetGroupSize,
           minGroupSize: event.minGroupSize,

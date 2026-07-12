@@ -42,6 +42,15 @@ service-account*.json
 *-firebase-adminsdk-*.json
 application_default_credentials.json
 
+# Demo video production (auth state, browser profiles, large media)
+docs/demo/video-edit/.auth/
+docs/demo/video-edit/browser-profiles/
+docs/demo/video-edit/temp/
+docs/demo/video-edit/recordings/
+docs/demo/video-edit/output/
+docs/demo/dmeo-video-audio.wav
+docs/demo/MAI_1.mp4
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

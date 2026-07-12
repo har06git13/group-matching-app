@@ -1,0 +1,8 @@
+{
+  "name": "demo-video-scripts",
+  "private": true,
+  "description": "Browser automation and recording scripts for the demo video (isolated from the app)",
+  "dependencies": {
+    "playwright": "1.61.1"
+  }
+}

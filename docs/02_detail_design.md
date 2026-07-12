@@ -61,6 +61,27 @@ MVPでは、以下を最優先する。
 
 ---
 
+### 2.4 イベント情報の編集（作成後）
+
+イベント作成後、**担当アドミン（`assignedAdminUid` 本人）だけ**が、一部のイベント情報を編集できる。
+
+- **編集可能な項目**: イベント名（`title`）／イベントの目的（`purpose`）／補足説明（`description`、任意）／グループ目標人数（`targetGroupSize`）／許容範囲（`minGroupSize`〜`maxGroupSize`）。
+- **編集不可**: `eventId` / `organizationId` / `createdBy` / `assignedAdminUid` / `status` / `createdAt` / 公開状態 / 参加者・質問・基準・回答・分析結果・デモ参加者・グループ案/確定/公開結果 など、その他すべてのシステム項目。担当アドミンの変更・引き継ぎは既存の専用フロー（[6.3](#63-担当アドミン)）のみ。
+- **権限**: owner でも通常 admin でも、担当アドミンでなければ編集不可。API（`PUT /api/admin/events/:eventId`）でも Firebase 認証・イベント/団体の削除状態・`assignedAdminUid === uid` を検証する。更新は許可fieldのみを明示的に取り出して保存する（リクエストボディをそのまま保存しない）。
+- **バリデーション**: 作成時と編集時で同一（`@mouju/shared` の `validateEventDetails` を共有）。名前は必須・100文字以内、目的は必須・500文字以内、補足説明は任意（空欄可・空欄は空文字で保存）、グループ人数は整数で、目標は2〜20、最小≤目標≤最大、最小≤最大。
+- **編集の副作用なし**: イベント名・目的・補足説明・人数設定を変更しても、既存の質問・承認済み質問・グループ分け基準・参加者・回答・`analyzedAnswers`・デモ参加者・グループ案/確定/公開結果を自動で再生成・変更・削除しない。目的を質問や基準へ反映したい場合は、担当アドミンが既存のAIセットアップ再生成を明示的に実行する。
+- **変更後の人数設定は次回のグループ生成/再生成から使用される**（グループ生成処理は `events` の最新 `targetGroupSize`/`minGroupSize`/`maxGroupSize` を参照）。
+
+**グループ再生成の案内**:
+
+- 既存グループ（案/確定/公開のいずれか）がある状態で**グループ人数設定が数値として変更された**場合のみ、`events.groupingNeedsRegeneration` を `true` にする（名前・目的・補足説明のみの変更や、同じ人数値での保存では変更しない）。
+- このフラグが `true` の間、担当アドミンがグループ分けを行う画面（イベント詳細・グループ分け画面）に「現在のグループには新しい人数設定が反映されていない。反映するには再生成が必要」という**警告（エラーではない）**を表示する。ページ再読み込み後も表示が残る（フラグは Firestore に永続化）。
+- 新しい設定でグループ生成/再生成が**正常完了した後にのみ** `false` に戻す。AI生成やFirestore保存に失敗した場合は `true` のまま残る。
+- 既存グループは自動削除・自動変更・自動再生成しない。確定済み・公開済みイベントは既存仕様どおり再生成前に公開取り消し等が必要（[7.8/8.7 グループAPI](#87-グループapi) の制約に従う）。
+- 古いイベントで `groupingNeedsRegeneration` が未設定の場合は `false` 相当として扱う。
+
+---
+
 ## 3. システム構成
 
 ### 3.1 採用技術
@@ -441,6 +462,7 @@ type Event = {
   maxGroupSize: number;
   currentGenerationCount: number;
   maxGenerationCount: number;
+  groupingNeedsRegeneration?: boolean; // 既存グループがある状態で人数設定を変更するとtrue。生成/再生成の正常完了でfalse。未設定はfalse相当（[2.4](#24-イベント情報の編集作成後)）
   createdAt: Timestamp;
   updatedAt: Timestamp;
   publishedAt?: Timestamp;
@@ -641,7 +663,7 @@ Cloud Loggingには個人情報や自由記述を出さず、Firestore上のロ�
 | --- | --- | --- | --- |
 | POST | `/api/admin/organizations/:organizationId/events` | owner/admin | イベント作成 |
 | GET | `/api/admin/events/:eventId` | owner/admin | イベント詳細取得 |
-| PUT | `/api/admin/events/:eventId` | owner/assignedAdmin | イベント情報更新 |
+| PUT | `/api/admin/events/:eventId` | assignedAdmin | イベント情報更新（編集可能なのは名前・目的・補足説明・グループ設定のみ。担当アドミン本人限定。詳細は [2.4](#24-イベント情報の編集作成後)） |
 | PUT | `/api/admin/organizations/:organizationId/members/:uid/role` | owner | ロール変更（admin→user 降格時に担当イベントがあれば successorUid 必須、409 REQUIRES_SUCCESSOR を返す） |
 | GET | `/api/admin/events/:eventId/participants` | owner/admin | 参加者一覧・回答状況取得 |
 | GET | `/api/admin/events/:eventId/participants/:targetUid/answers` | owner/admin | 参加者ごとの回答詳細取得（`eventQuestions` と結合し質問文付きで返す。未回答・対応質問なしを区別） |

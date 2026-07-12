@@ -818,6 +818,191 @@
   cursor: not-allowed;
 }
 
+/* イベント情報を編集ボタン（イベントヘッダー内） */
+.editEventButton {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #5961D8;
+  background: #ECEBFF;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s;
+}
+
+.editEventButton:hover {
+  background: #DDD9FF;
+}
+
+/* 編集モーダル（フォーム） */
+.editModalCard {
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.editField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.editLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: #6B7285;
+}
+
+.editRequired {
+  color: #E46A6A;
+  margin-left: 2px;
+}
+
+.editInput,
+.editTextarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  font-size: 14px;
+  color: #283142;
+  background: #FBFAFD;
+  border: 1px solid #E8E6F0;
+  border-radius: 8px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.editInput:focus,
+.editTextarea:focus {
+  border-color: #7C83FD;
+}
+
+.editTextarea {
+  min-height: 88px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.editSizeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.editSizeInput {
+  width: 64px;
+  padding: 8px 10px;
+  font-size: 14px;
+  color: #283142;
+  background: #FBFAFD;
+  border: 1px solid #E8E6F0;
+  border-radius: 8px;
+  outline: none;
+}
+
+.editSizeInput:focus {
+  border-color: #7C83FD;
+}
+
+.editSizeLabel {
+  font-size: 13px;
+  color: #6B7285;
+}
+
+.editFieldError {
+  font-size: 12px;
+  color: #E46A6A;
+  margin: 0;
+}
+
+.editSaveButton {
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #FFFFFF;
+  background: #7C83FD;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.editSaveButton:hover:not(:disabled) {
+  background: #5961D8;
+}
+
+.editSaveButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.editSuccessNote {
+  font-size: 13px;
+  color: #2E7D32;
+  background: #F1F8F2;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 0 0 16px;
+}
+
+/* グループ再生成を促す警告バナー */
+.regenWarning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: #FEF9EE;
+  border-left: 4px solid #E0A93C;
+  border-radius: 0 10px 10px 0;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+}
+
+.regenWarningIcon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.regenWarningBody {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.regenWarningTitle {
+  font-size: 13px;
+  font-weight: 700;
+  color: #9A6B2E;
+  margin: 0;
+}
+
+.regenWarningText {
+  font-size: 13px;
+  color: #6B5A3E;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.regenWarningLink {
+  align-self: flex-start;
+  font-size: 13px;
+  font-weight: 600;
+  color: #5961D8;
+  text-decoration: none;
+  background: #ECEBFF;
+  padding: 6px 14px;
+  border-radius: 8px;
+  margin-top: 2px;
+}
+
+.regenWarningLink:hover {
+  background: #DDD9FF;
+}
+
 @media (max-width: 640px) {
   .main {
     padding: 24px 16px;

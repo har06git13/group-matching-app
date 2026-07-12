@@ -262,6 +262,19 @@ export default function AdminEventGroupsPage() {
           </div>
         </div>
 
+        {/* グループ人数設定の変更が既存グループに未反映の場合の再生成案内 */}
+        {event.groupingNeedsRegeneration && (
+          <div className={styles.regenNotice}>
+            <img src="/assets/decorations/deco_caution.png" alt="" className={styles.regenNoticeIcon} />
+            <div>
+              <p className={styles.regenNoticeTitle}>グループの再生成が必要です</p>
+              <p className={styles.regenNoticeText}>
+                グループ設定を変更したため、現在のグループ案・結果には新しい人数設定が反映されていません。新しい設定を反映するには、以下からグループを再生成してください。
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* 生成アクション */}
         <div className={styles.generateSection}>
           <div className={styles.generateInfo}>

@@ -82,6 +82,10 @@ export type Event = {
   maxGroupSize: number;
   currentGenerationCount: number;
   maxGenerationCount: number;
+  // 既存グループがある状態でグループ人数設定を変更した場合に true。
+  // 新しい設定でグループ生成/再生成が正常完了すると false に戻る。
+  // 古いイベントで未設定の場合は false 相当として扱う。
+  groupingNeedsRegeneration?: boolean;
   createdAt: string;
   updatedAt: string;
   publishedAt?: string;

@@ -2,7 +2,7 @@ import { Router } from "express";
 
 import { requireAuth } from "../middleware/auth.js";
 import type { OrganizationRole } from "@mouju/shared";
-import { findEventById, updateEventStatus, incrementGenerationCount } from "../repositories/eventRepository.js";
+import { findEventById, updateEventStatus, incrementGenerationCount, clearGroupingNeedsRegeneration } from "../repositories/eventRepository.js";
 import { findOrganizationMember } from "../repositories/organizationRepository.js";
 import { findEventParticipants } from "../repositories/eventParticipantRepository.js";
 import { getEventQuestions, getGroupingCriteria, saveAiExecutionLog } from "../repositories/eventSetupRepository.js";
@@ -259,6 +259,9 @@ router.post(
       // 生成回数加算・イベントステータス更新
       await incrementGenerationCount(eventId);
       await updateEventStatus(eventId, "group_generated");
+      // グループ保存が正常完了した後にのみ、再生成必要フラグを解除する
+      // （AI生成やFirestore保存が失敗した場合はここに到達しないため true のまま残る）。
+      await clearGroupingNeedsRegeneration(eventId);
 
       await saveAiExecutionLog({
         organizationId: event.organizationId,

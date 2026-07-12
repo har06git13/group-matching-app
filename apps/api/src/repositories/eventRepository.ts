@@ -103,15 +103,26 @@ export async function updateEvent(
     targetGroupSize?: number;
     minGroupSize?: number;
     maxGroupSize?: number;
+    groupingNeedsRegeneration?: boolean;
   },
 ): Promise<Event> {
   const ref = firestore.collection("events").doc(eventId);
+  // イベント情報の編集は1回の update で原子的に反映する
+  // （人数設定と再生成必要フラグを同時に更新して不整合を防ぐ）。
   await ref.update({
     ...data,
     updatedAt: FieldValue.serverTimestamp(),
   });
   const snap = await ref.get();
   return toEvent(snap.data() as EventDoc);
+}
+
+// グループ生成/再生成が正常完了した後に、再生成必要フラグを解除する。
+export async function clearGroupingNeedsRegeneration(eventId: string): Promise<void> {
+  await firestore.collection("events").doc(eventId).update({
+    groupingNeedsRegeneration: false,
+    updatedAt: FieldValue.serverTimestamp(),
+  });
 }
 
 export async function updateEventAssignedAdmin(

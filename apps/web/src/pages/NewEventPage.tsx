@@ -4,6 +4,7 @@ import { signOut } from "firebase/auth";
 
 import { auth } from "../lib/firebase";
 import { apiClient } from "../lib/apiClient";
+import { validateEventDetails } from "@mouju/shared";
 import Header from "../components/Header";
 import styles from "./NewEventPage.module.css";
 
@@ -28,15 +29,16 @@ export default function NewEventPage() {
   };
 
   const validate = () => {
-    const newErrors: Record<string, string> = {};
-    if (!title.trim()) newErrors.title = "イベント名を入力してください";
-    if (title.trim().length > 100) newErrors.title = "イベント名は100文字以内で入力してください";
-    if (!purpose.trim()) newErrors.purpose = "イベントの目的を入力してください";
-    if (purpose.trim().length > 500) newErrors.purpose = "イベントの目的は500文字以内で入力してください";
-    if (targetGroupSize < 2 || targetGroupSize > 20) {
-      newErrors.targetGroupSize = "グループ人数は2〜20の範囲で入力してください";
-    }
-    return newErrors;
+    // 作成・編集で共通のバリデーション（API側と同一条件）
+    const result = validateEventDetails({
+      title,
+      purpose,
+      description,
+      targetGroupSize,
+      minGroupSize,
+      maxGroupSize,
+    });
+    return result.ok ? {} : result.errors;
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -203,8 +205,10 @@ export default function NewEventPage() {
                 />
                 <span className={styles.groupSizeLabel}>人）</span>
               </div>
-              {errors.targetGroupSize && (
-                <p className={styles.fieldError}>{errors.targetGroupSize}</p>
+              {(errors.targetGroupSize || errors.minGroupSize || errors.maxGroupSize) && (
+                <p className={styles.fieldError}>
+                  {errors.targetGroupSize || errors.minGroupSize || errors.maxGroupSize}
+                </p>
               )}
             </div>
 

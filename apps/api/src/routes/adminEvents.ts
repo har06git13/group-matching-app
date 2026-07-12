@@ -17,11 +17,14 @@ import {
 import {
   findOrganizationMember,
   findOrganizationMembersWithUsers,
+  findOrganizationById,
 } from "../repositories/organizationRepository.js";
 import { findUserById } from "../repositories/userRepository.js";
 import { getEventQuestions } from "../repositories/eventSetupRepository.js";
 import { getParticipantAnswer } from "../repositories/participantAnswerRepository.js";
+import { getGroupResults } from "../repositories/groupResultRepository.js";
 import type { AdminAnswerItem, AdminOrphanAnswer, AdminParticipantAnswers } from "@mouju/shared";
+import { validateEventDetails, isSameGroupSizing } from "@mouju/shared";
 
 const router = Router();
 
@@ -49,43 +52,22 @@ router.post(
         maxGroupSize?: unknown;
       };
 
-      if (typeof body.title !== "string" || body.title.trim().length === 0) {
-        res.status(400).json({ error: "イベント名を入力してください" });
+      // 作成・編集で共通のバリデーション（フロントと同一条件）
+      const validation = validateEventDetails(body);
+      if (!validation.ok) {
+        res.status(400).json({ error: validation.firstError });
         return;
       }
-      if (body.title.trim().length > 100) {
-        res.status(400).json({ error: "イベント名は100文字以内で入力してください" });
-        return;
-      }
-      if (typeof body.purpose !== "string" || body.purpose.trim().length === 0) {
-        res.status(400).json({ error: "イベントの目的を入力してください" });
-        return;
-      }
-      if (body.purpose.trim().length > 500) {
-        res.status(400).json({ error: "イベントの目的は500文字以内で入力してください" });
-        return;
-      }
-
-      const targetGroupSize =
-        typeof body.targetGroupSize === "number" ? Math.floor(body.targetGroupSize) : 4;
-      const minGroupSize =
-        typeof body.minGroupSize === "number" ? Math.floor(body.minGroupSize) : 3;
-      const maxGroupSize =
-        typeof body.maxGroupSize === "number" ? Math.floor(body.maxGroupSize) : 5;
-
-      if (targetGroupSize < 2 || targetGroupSize > 20) {
-        res.status(400).json({ error: "グループ人数は2〜20の範囲で入力してください" });
-        return;
-      }
+      const v = validation.value;
 
       const event = await createEvent({
         organizationId,
-        title: body.title.trim(),
-        purpose: body.purpose.trim(),
-        description: typeof body.description === "string" ? body.description.trim() : undefined,
-        targetGroupSize,
-        minGroupSize,
-        maxGroupSize,
+        title: v.title,
+        purpose: v.purpose,
+        description: v.description || undefined,
+        targetGroupSize: v.targetGroupSize,
+        minGroupSize: v.minGroupSize,
+        maxGroupSize: v.maxGroupSize,
         createdBy: uid,
         assignedAdminUid: uid,
       });
@@ -154,26 +136,33 @@ router.get("/api/admin/events/:eventId", requireAuth, async (req, res): Promise<
   }
 });
 
-// イベント情報更新
+// イベント情報更新（担当アドミンのみ。編集可能なのは名前・目的・補足説明・グループ設定だけ）
 router.put("/api/admin/events/:eventId", requireAuth, async (req, res): Promise<void> => {
   try {
     const { uid } = req.user!;
     const eventId = String(req.params.eventId);
 
+    // 削除済みイベントは findEventById が null を返す
     const event = await findEventById(eventId);
     if (!event) {
       res.status(404).json({ error: "イベントが見つかりませんでした" });
       return;
     }
 
-    const member = await findOrganizationMember(event.organizationId, uid);
-    const isAssignedAdmin = event.assignedAdminUid === uid;
+    // 削除済み団体では編集不可
+    const org = await findOrganizationById(event.organizationId);
+    if (!org) {
+      res.status(404).json({ error: "団体が見つかりませんでした" });
+      return;
+    }
 
-    if (!isAssignedAdmin) {
+    // 担当アドミン本人のみ（owner や通常 admin でも不可）
+    if (event.assignedAdminUid !== uid) {
       res.status(403).json({ error: "イベント情報の更新は担当アドミンのみ可能です" });
       return;
     }
 
+    // リクエストボディからは許可された項目のみを検証・正規化して取り出す
     const body = req.body as {
       title?: unknown;
       purpose?: unknown;
@@ -183,33 +172,32 @@ router.put("/api/admin/events/:eventId", requireAuth, async (req, res): Promise<
       maxGroupSize?: unknown;
     };
 
-    const updateData: Parameters<typeof updateEvent>[1] = {};
+    const validation = validateEventDetails(body);
+    if (!validation.ok) {
+      res.status(400).json({ error: validation.firstError });
+      return;
+    }
+    const v = validation.value;
 
-    if (body.title !== undefined) {
-      if (typeof body.title !== "string" || body.title.trim().length === 0) {
-        res.status(400).json({ error: "イベント名を入力してください" });
-        return;
+    // 更新対象は許可fieldのみ（updatedAt は repository で付与）。空欄の補足説明は "" で保存。
+    const updateData: Parameters<typeof updateEvent>[1] = {
+      title: v.title,
+      purpose: v.purpose,
+      description: v.description,
+      targetGroupSize: v.targetGroupSize,
+      minGroupSize: v.minGroupSize,
+      maxGroupSize: v.maxGroupSize,
+    };
+
+    // グループ人数設定が数値として変更され、かつ既存グループ（案/確定/公開）がある場合のみ、
+    // 再生成必要フラグを true にする（人数以外の変更ではフラグを触らない）。
+    const sizingChanged = !isSameGroupSizing(event, v);
+    if (sizingChanged) {
+      const results = await getGroupResults(eventId);
+      const hasExistingGroups = results.some((r) => r.status !== "discarded");
+      if (hasExistingGroups) {
+        updateData.groupingNeedsRegeneration = true;
       }
-      updateData.title = body.title.trim();
-    }
-    if (body.purpose !== undefined) {
-      if (typeof body.purpose !== "string" || body.purpose.trim().length === 0) {
-        res.status(400).json({ error: "イベントの目的を入力してください" });
-        return;
-      }
-      updateData.purpose = body.purpose.trim();
-    }
-    if (body.description !== undefined && typeof body.description === "string") {
-      updateData.description = body.description.trim();
-    }
-    if (body.targetGroupSize !== undefined && typeof body.targetGroupSize === "number") {
-      updateData.targetGroupSize = Math.floor(body.targetGroupSize);
-    }
-    if (body.minGroupSize !== undefined && typeof body.minGroupSize === "number") {
-      updateData.minGroupSize = Math.floor(body.minGroupSize);
-    }
-    if (body.maxGroupSize !== undefined && typeof body.maxGroupSize === "number") {
-      updateData.maxGroupSize = Math.floor(body.maxGroupSize);
     }
 
     const updated = await updateEvent(eventId, updateData);

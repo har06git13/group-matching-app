@@ -11,6 +11,7 @@ import type {
   OrganizationMemberWithUser,
   OrganizationRole,
 } from "@mouju/shared";
+import { validateEventDetails } from "@mouju/shared";
 import LoadingPage from "../components/LoadingPage";
 import Header from "../components/Header";
 import styles from "./AdminEventDetailPage.module.css";
@@ -126,6 +127,200 @@ const STATUS_LABELS: Record<string, string> = {
   published: "公開中",
 };
 
+// イベント情報（名前・目的・補足説明・グループ設定）を編集するモーダル。担当アドミン専用。
+function EventEditModal({
+  event,
+  onClose,
+  onSaved,
+}: {
+  event: EventWithRole;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [title, setTitle] = useState(event.title);
+  const [purpose, setPurpose] = useState(event.purpose);
+  const [description, setDescription] = useState(event.description ?? "");
+  const [targetGroupSize, setTargetGroupSize] = useState(String(event.targetGroupSize));
+  const [minGroupSize, setMinGroupSize] = useState(String(event.minGroupSize));
+  const [maxGroupSize, setMaxGroupSize] = useState(String(event.maxGroupSize));
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [globalError, setGlobalError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+
+  // 変更があるか（trim後の文字列・数値で比較）。無変更なら保存ボタンを無効化する。
+  const hasChanges =
+    title.trim() !== event.title ||
+    purpose.trim() !== event.purpose ||
+    description.trim() !== (event.description ?? "") ||
+    Number(targetGroupSize) !== event.targetGroupSize ||
+    Number(minGroupSize) !== event.minGroupSize ||
+    Number(maxGroupSize) !== event.maxGroupSize;
+
+  const handleSave = async () => {
+    const input = { title, purpose, description, targetGroupSize, minGroupSize, maxGroupSize };
+    const validation = validateEventDetails(input);
+    if (!validation.ok) {
+      setErrors(validation.errors);
+      return;
+    }
+    setErrors({});
+    if (!hasChanges) {
+      onClose();
+      return;
+    }
+    setIsSaving(true);
+    setGlobalError("");
+    try {
+      await apiClient.updateAdminEvent(event.eventId, {
+        title: validation.value.title,
+        purpose: validation.value.purpose,
+        description: validation.value.description, // 空欄は "" で保存
+        targetGroupSize: validation.value.targetGroupSize,
+        minGroupSize: validation.value.minGroupSize,
+        maxGroupSize: validation.value.maxGroupSize,
+      });
+      onSaved();
+    } catch (err) {
+      // 失敗時も入力内容は保持したままエラーを表示する
+      setGlobalError(err instanceof Error ? err.message : "保存に失敗しました");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <div className={styles.modalOverlay} onClick={onClose}>
+      <div
+        className={`${styles.modalCard} ${styles.editModalCard}`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 className={styles.modalTitle}>イベント情報を編集</h2>
+
+        {globalError && <p className={styles.modalError}>{globalError}</p>}
+
+        <div className={styles.editField}>
+          <label htmlFor="edit-title" className={styles.editLabel}>
+            イベント名<span className={styles.editRequired}>*</span>
+          </label>
+          <input
+            id="edit-title"
+            type="text"
+            className={styles.editInput}
+            value={title}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              setErrors((prev) => ({ ...prev, title: "" }));
+            }}
+            disabled={isSaving}
+          />
+          {errors.title && <p className={styles.editFieldError}>{errors.title}</p>}
+        </div>
+
+        <div className={styles.editField}>
+          <label htmlFor="edit-purpose" className={styles.editLabel}>
+            イベントの目的<span className={styles.editRequired}>*</span>
+          </label>
+          <textarea
+            id="edit-purpose"
+            className={styles.editTextarea}
+            value={purpose}
+            onChange={(e) => {
+              setPurpose(e.target.value);
+              setErrors((prev) => ({ ...prev, purpose: "" }));
+            }}
+            disabled={isSaving}
+          />
+          {errors.purpose && <p className={styles.editFieldError}>{errors.purpose}</p>}
+        </div>
+
+        <div className={styles.editField}>
+          <label htmlFor="edit-description" className={styles.editLabel}>
+            補足説明（任意）
+          </label>
+          <textarea
+            id="edit-description"
+            className={styles.editTextarea}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            disabled={isSaving}
+          />
+        </div>
+
+        <div className={styles.editField}>
+          <span className={styles.editLabel}>グループ設定</span>
+          <div className={styles.editSizeRow}>
+            <label htmlFor="edit-target" className={styles.editSizeLabel}>
+              目標人数
+            </label>
+            <input
+              id="edit-target"
+              type="number"
+              className={styles.editSizeInput}
+              value={targetGroupSize}
+              onChange={(e) => {
+                setTargetGroupSize(e.target.value);
+                setErrors((prev) => ({ ...prev, targetGroupSize: "" }));
+              }}
+              disabled={isSaving}
+            />
+            <label htmlFor="edit-min" className={styles.editSizeLabel}>
+              人（最小
+            </label>
+            <input
+              id="edit-min"
+              type="number"
+              className={styles.editSizeInput}
+              value={minGroupSize}
+              onChange={(e) => {
+                setMinGroupSize(e.target.value);
+                setErrors((prev) => ({ ...prev, minGroupSize: "" }));
+              }}
+              disabled={isSaving}
+            />
+            <label htmlFor="edit-max" className={styles.editSizeLabel}>
+              〜最大
+            </label>
+            <input
+              id="edit-max"
+              type="number"
+              className={styles.editSizeInput}
+              value={maxGroupSize}
+              onChange={(e) => {
+                setMaxGroupSize(e.target.value);
+                setErrors((prev) => ({ ...prev, maxGroupSize: "" }));
+              }}
+              disabled={isSaving}
+            />
+            <span className={styles.editSizeLabel}>人）</span>
+          </div>
+          {(errors.targetGroupSize || errors.minGroupSize || errors.maxGroupSize) && (
+            <p className={styles.editFieldError}>
+              {errors.targetGroupSize || errors.minGroupSize || errors.maxGroupSize}
+            </p>
+          )}
+        </div>
+
+        <div className={styles.modalActions}>
+          <button
+            className={styles.modalCancelButton}
+            onClick={onClose}
+            disabled={isSaving}
+          >
+            キャンセル
+          </button>
+          <button
+            className={styles.editSaveButton}
+            onClick={handleSave}
+            disabled={isSaving || !hasChanges}
+          >
+            {isSaving ? "保存中..." : "保存する"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminEventDetailPage() {
   const authState = useAuth();
   const navigate = useNavigate();
@@ -150,6 +345,10 @@ export default function AdminEventDetailPage() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+
+  // イベント情報編集
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editSuccess, setEditSuccess] = useState("");
 
   const myUid = authState.status === "authenticated" ? authState.user.uid : null;
 
@@ -176,6 +375,17 @@ export default function AdminEventDetailPage() {
       })
       .finally(() => setIsLoading(false));
   }, [authState.status, eventId]);
+
+  // イベント情報編集後などにイベントを再取得する（最新値・再生成フラグを反映）
+  const reloadEvent = () => {
+    if (!eventId) return;
+    apiClient
+      .getAdminEvent(eventId)
+      .then((ev) => setEvent(ev))
+      .catch(() => {
+        // 再取得失敗は致命的ではないため無視する
+      });
+  };
 
   // デモ生成後などに参加者数を再取得する
   const reloadParticipantCount = () => {
@@ -325,7 +535,39 @@ export default function AdminEventDetailPage() {
               <span className={`${styles.statusBadge} ${statusClass}`}>{statusLabel}</span>
             </div>
           </div>
+          {/* 編集は担当アドミン本人のみ */}
+          {isAssignedAdmin && (
+            <button
+              className={styles.editEventButton}
+              onClick={() => {
+                setEditSuccess("");
+                setShowEditModal(true);
+              }}
+            >
+              イベント情報を編集
+            </button>
+          )}
         </div>
+
+        {editSuccess && <p className={styles.editSuccessNote}>{editSuccess}</p>}
+
+        {/* グループ人数設定を変更し、既存グループに未反映の場合の再生成案内（担当アドミンのみ操作導線） */}
+        {event.groupingNeedsRegeneration && (
+          <div className={styles.regenWarning}>
+            <img src="/assets/decorations/deco_caution.png" alt="" className={styles.regenWarningIcon} />
+            <div className={styles.regenWarningBody}>
+              <p className={styles.regenWarningTitle}>グループの再生成が必要です</p>
+              <p className={styles.regenWarningText}>
+                グループ設定を変更したため、現在のグループ案・結果には新しい人数設定が反映されていません。新しい設定を反映するには、グループを再生成してください。
+              </p>
+              {isAssignedAdmin && (
+                <Link to={`/admin/events/${event.eventId}/groups`} className={styles.regenWarningLink}>
+                  グループ分け画面へ
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className={styles.grid}>
           {/* イベントID */}
@@ -373,6 +615,14 @@ export default function AdminEventDetailPage() {
             <p className={styles.cardTitle}>イベントの目的</p>
             <p className={styles.purposeText}>{event.purpose}</p>
           </div>
+
+          {/* 補足説明（入力がある場合のみ表示。空欄時は何も表示しない） */}
+          {event.description && event.description.trim() && (
+            <div className={`${styles.card} ${styles.cardFullWidth}`}>
+              <p className={styles.cardTitle}>補足説明</p>
+              <p className={styles.purposeText}>{event.description}</p>
+            </div>
+          )}
 
           {/* 担当アドミン */}
           <div className={`${styles.card} ${styles.cardFullWidth}`}>
@@ -563,6 +813,19 @@ export default function AdminEventDetailPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* イベント情報編集モーダル（担当アドミンのみ） */}
+      {showEditModal && isAssignedAdmin && (
+        <EventEditModal
+          event={event}
+          onClose={() => setShowEditModal(false)}
+          onSaved={() => {
+            setShowEditModal(false);
+            setEditSuccess("イベント情報を更新しました");
+            reloadEvent();
+          }}
+        />
       )}
     </div>
   );

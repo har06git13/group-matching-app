@@ -139,6 +139,119 @@
   color: #E46A6A;
 }
 
+.reviewLoginToggle {
+  display: block;
+  margin: 20px auto 0;
+  padding: 8px 4px;
+  background: none;
+  border: none;
+  font-size: 13px;
+  color: #98A1B2;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.reviewLoginToggle:hover {
+  color: #6B7285;
+}
+
+.reviewLoginForm {
+  max-width: 320px;
+  margin: 20px auto 0;
+  padding: 20px;
+  background: #FFFFFF;
+  border: 1px solid #E8E6F0;
+  border-radius: 16px;
+  text-align: left;
+}
+
+.reviewLoginHint {
+  margin: 0 0 16px;
+  font-size: 12px;
+  line-height: 18px;
+  color: #98A1B2;
+}
+
+.reviewLoginField {
+  margin-bottom: 12px;
+}
+
+.reviewLoginLabel {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: #6B7285;
+}
+
+.reviewLoginInput {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 14px;
+  color: #283142;
+  background: #FBFAFD;
+  border: 1px solid #E8E6F0;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+.reviewLoginInput:focus {
+  outline: none;
+  border-color: #C9C4F5;
+}
+
+.reviewLoginInput:disabled {
+  opacity: 0.6;
+}
+
+.reviewLoginError {
+  margin: 4px 0 12px;
+  font-size: 13px;
+  color: #E46A6A;
+}
+
+.reviewLoginActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.reviewLoginSubmit {
+  flex: 1;
+  padding: 10px;
+  background-color: #98A1B2;
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 500;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.reviewLoginSubmit:hover:not(:disabled) {
+  background-color: #6B7285;
+}
+
+.reviewLoginSubmit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.reviewLoginCancel {
+  padding: 10px 16px;
+  background: none;
+  color: #6B7285;
+  font-size: 14px;
+  border: 1px solid #E8E6F0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.reviewLoginCancel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .features {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));

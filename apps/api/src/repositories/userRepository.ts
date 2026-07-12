@@ -17,6 +17,19 @@ function toUser(doc: UserDoc): User {
   };
 }
 
+// Googleログインは常にdisplayNameを持つが、メールアドレス・パスワードログインなど
+// IDトークンにname claimが含まれないケースのための安全なフォールバック。
+// 優先順位: Firebase AuthのdisplayName → メールのローカル部 → デフォルト値
+function resolveDisplayName(displayName: string, email: string): string {
+  const trimmed = displayName.trim();
+  if (trimmed) return trimmed;
+
+  const localPart = email.split("@")[0]?.trim();
+  if (localPart) return localPart;
+
+  return "ユーザー";
+}
+
 export async function findUserById(uid: string): Promise<User | null> {
   const snap = await firestore.collection("users").doc(uid).get();
   if (!snap.exists) return null;
@@ -37,16 +50,20 @@ export async function upsertUser(params: {
     const data = {
       uid: params.uid,
       email: params.email,
-      displayName: params.displayName,
+      displayName: resolveDisplayName(params.displayName, params.email),
       ...(params.photoURL ? { photoURL: params.photoURL } : {}),
       createdAt: now,
       updatedAt: now,
     };
     await ref.set(data);
   } else {
+    // IDトークンにdisplayNameが含まれない場合（メールアドレス・パスワードログイン等）は、
+    // Firestoreに既存の表示名を上書きしない。
+    const existing = snap.data() as UserDoc;
+    const trimmed = params.displayName.trim();
     await ref.update({
       email: params.email,
-      displayName: params.displayName,
+      displayName: trimmed ? trimmed : resolveDisplayName(existing.displayName, params.email),
       ...(params.photoURL ? { photoURL: params.photoURL } : {}),
       updatedAt: FieldValue.serverTimestamp(),
     });

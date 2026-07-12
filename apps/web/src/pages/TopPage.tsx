@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router";
-import { signInWithPopup } from "firebase/auth";
+import { signInWithPopup, signInWithEmailAndPassword, type AuthError } from "firebase/auth";
 
 import { auth, googleProvider } from "../lib/firebase";
 import { useAuth } from "../hooks/useAuth";
@@ -9,11 +9,37 @@ import styles from "./TopPage.module.css";
 
 const APP_VERSION = "1.0.0";
 
+// 審査用（メールアドレス・パスワード）ログインのエラーメッセージ。
+// セキュリティ上、アカウントの存在有無が分かる表示は避け、多くのケースで共通メッセージにまとめる。
+function getReviewLoginErrorMessage(error: unknown): string {
+  const code = (error as AuthError)?.code;
+  switch (code) {
+    case "auth/invalid-email":
+      return "メールアドレスの形式を確認してください。";
+    case "auth/user-not-found":
+    case "auth/wrong-password":
+    case "auth/invalid-credential":
+      return "メールアドレスまたはパスワードを確認してください。";
+    case "auth/too-many-requests":
+      return "試行回数が多すぎます。しばらくしてからもう一度お試しください。";
+    case "auth/network-request-failed":
+      return "ネットワークエラーが発生しました。通信環境を確認してください。";
+    default:
+      return "ログインに失敗しました。もう一度お試しください。";
+  }
+}
+
 export default function TopPage() {
   const navigate = useNavigate();
   const authState = useAuth();
   const [isLoginLoading, setIsLoginLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+
+  const [isReviewLoginOpen, setIsReviewLoginOpen] = useState(false);
+  const [reviewEmail, setReviewEmail] = useState("");
+  const [reviewPassword, setReviewPassword] = useState("");
+  const [reviewError, setReviewError] = useState("");
+  const [isReviewLoginLoading, setIsReviewLoginLoading] = useState(false);
 
   // すでにログイン済みなら /home へ
   useEffect(() => {
@@ -33,6 +59,36 @@ export default function TopPage() {
       setErrorMessage("ログインに失敗しました。もう一度お試しください。");
     } finally {
       setIsLoginLoading(false);
+    }
+  };
+
+  const closeReviewLogin = () => {
+    setIsReviewLoginOpen(false);
+    setReviewEmail("");
+    setReviewPassword("");
+    setReviewError("");
+  };
+
+  const handleReviewLogin = async (e: FormEvent) => {
+    e.preventDefault();
+    if (isReviewLoginLoading) return;
+
+    const trimmedEmail = reviewEmail.trim();
+    if (!trimmedEmail || !reviewPassword) {
+      setReviewError("メールアドレスとパスワードを入力してください。");
+      return;
+    }
+
+    setIsReviewLoginLoading(true);
+    setReviewError("");
+    try {
+      await signInWithEmailAndPassword(auth, trimmedEmail, reviewPassword);
+      navigate("/home", { replace: true });
+    } catch (error) {
+      console.error("Review account login failed:", error);
+      setReviewError(getReviewLoginErrorMessage(error));
+    } finally {
+      setIsReviewLoginLoading(false);
     }
   };
 
@@ -109,6 +165,76 @@ export default function TopPage() {
           </button>
 
           {errorMessage && <p className={styles.error}>{errorMessage}</p>}
+
+          {!isReviewLoginOpen ? (
+            <button
+              type="button"
+              className={styles.reviewLoginToggle}
+              onClick={() => setIsReviewLoginOpen(true)}
+            >
+              審査用アカウントでログイン
+            </button>
+          ) : (
+            <form onSubmit={handleReviewLogin} className={styles.reviewLoginForm}>
+              <p className={styles.reviewLoginHint}>
+                運営事務局から案内された審査用アカウントをご入力ください。
+              </p>
+              <div className={styles.reviewLoginField}>
+                <label htmlFor="review-email" className={styles.reviewLoginLabel}>
+                  メールアドレス
+                </label>
+                <input
+                  id="review-email"
+                  type="email"
+                  className={styles.reviewLoginInput}
+                  value={reviewEmail}
+                  onChange={(e) => {
+                    setReviewEmail(e.target.value);
+                    setReviewError("");
+                  }}
+                  autoComplete="off"
+                  disabled={isReviewLoginLoading}
+                />
+              </div>
+              <div className={styles.reviewLoginField}>
+                <label htmlFor="review-password" className={styles.reviewLoginLabel}>
+                  パスワード
+                </label>
+                <input
+                  id="review-password"
+                  type="password"
+                  className={styles.reviewLoginInput}
+                  value={reviewPassword}
+                  onChange={(e) => {
+                    setReviewPassword(e.target.value);
+                    setReviewError("");
+                  }}
+                  autoComplete="off"
+                  disabled={isReviewLoginLoading}
+                />
+              </div>
+
+              {reviewError && <p className={styles.reviewLoginError}>{reviewError}</p>}
+
+              <div className={styles.reviewLoginActions}>
+                <button
+                  type="submit"
+                  className={styles.reviewLoginSubmit}
+                  disabled={isReviewLoginLoading}
+                >
+                  {isReviewLoginLoading ? "ログイン中..." : "ログイン"}
+                </button>
+                <button
+                  type="button"
+                  className={styles.reviewLoginCancel}
+                  onClick={closeReviewLogin}
+                  disabled={isReviewLoginLoading}
+                >
+                  閉じる
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       </div>
 
